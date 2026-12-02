@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PinSnap — Visual Bug &amp; Client Feedback for Chrome</title>
+  <meta name="description" content="Click any element on live websites or localhost to pin visual feedback with auto-captured screenshots, CSS selectors, viewport info, and console errors." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <nav class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark"></span>
+        <span>PinSnap</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="privacy.html">Privacy</a>
+        <a class="btn btn-primary" href="#pricing">Get Pro</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="container">
+      <span class="pill">Chrome Extension • Manifest V3 • Privacy-First</span>
+      <h1>Visual Bug &amp; Client Feedback in One Click</h1>
+      <p class="lead">
+        Stop chasing screenshots over email. Click any element on live sites or <code>localhost</code> to drop a numbered pin with auto-captured screenshots, CSS selectors, viewport size, and console errors.
+      </p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="#pricing">Get PinSnap Pro</a>
+        <a class="btn btn-outline" href="#features">See How It Works</a>
+      </div>
+
+      <div class="mockup">
+        <div class="mockup-bar">
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span class="dot"></span>
+          <span style="margin-left:8px;">https://staging.client-site.com — PinSnap Inspector Active</span>
+        </div>
+        <div class="mockup-body">
+          <div class="mock-target">
+            <span class="mock-pin">1</span>
+            <strong>Checkout CTA Button</strong>
+            <p style="font-size:13px;color:#475569;margin-top:6px;">
+              Clicked element automatically highlighted and annotated into a shareable screenshot.
+            </p>
+          </div>
+          <div class="mock-card">
+            <strong>Pin #1 • Bug (High Priority)</strong>
+            <p style="margin-top:6px;color:#334155;">"Button shifts right on 1440px viewport and triggers checkout 500 error."</p>
+            <code>Selector: #checkout-cta
+Viewport: 1440x900 (DPR 2)
+Error: API 500 on /cart/summary</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="section" id="features">
+    <div class="container">
+      <h2 class="section-title">Built for Freelancers, QA &amp; Small Agencies</h2>
+      <p class="section-sub">Everything you need for fast visual sign-offs without $50+/month enterprise bloat.</p>
+      <div class="grid-3">
+        <div class="card">
+          <h3>1. Click-to-Pin Any Element</h3>
+          <p>Hover and click any button, heading, or layout issue on staging sites or <code>localhost</code> to attach a numbered pin.</p>
+        </div>
+        <div class="card">
+          <h3>2. Auto Dev &amp; Error Context</h3>
+          <p>Every pin automatically records CSS selector, XPath, viewport size, DPR, annotated screenshot, and runtime console errors.</p>
+        </div>
+        <div class="card">
+          <h3>3. Accountless Client Exports</h3>
+          <p>Copy clean Markdown for GitHub/Linear/Jira, or export a standalone interactive Client Review HTML file—no login needed.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pricing">
+    <div class="container">
+      <h2 class="section-title">Simple, Fair Pricing</h2>
+      <p class="section-sub">Start free locally. Upgrade with a Lemon Squeezy license key when you need unlimited pins.</p>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <h3>Free Starter</h3>
+          <div class="price">$0 <span>forever</span></div>
+          <ul class="list">
+            <li>Up to 5 pins per page</li>
+            <li>Auto-annotated screenshots</li>
+            <li>CSS selector &amp; console error capture</li>
+            <li>Copy Markdown reports</li>
+          </ul>
+          <a class="btn btn-outline" href="#features">Included in Extension</a>
+        </div>
+
+        <div class="price-card featured">
+          <h3>PinSnap Pro</h3>
+          <div class="price">$15 <span>/ month (or $49 lifetime)</span></div>
+          <ul class="list">
+            <li>Unlimited pins across all pages &amp; sites</li>
+            <li>Interactive Client Review HTML exports</li>
+            <li>Full annotated screenshot downloads</li>
+            <li>Priority updates &amp; email support</li>
+          </ul>
+          <!-- Replace href below with your real Lemon Squeezy checkout URL -->
+          <a class="btn btn-primary" href="https://app.lemonsqueezy.com" target="_blank" rel="noreferrer">Buy License Key</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>© 2026 PinSnap. All rights reserved.</div>
+      <div class="footer-links">
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Refunds</a>
+        <a href="mailto:support@example.com">Support</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
