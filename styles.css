@@ -218,6 +218,84 @@ code {
   background-size: auto, auto, 24px 24px;
 }
 
+.hero > .container {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+.hero.is-hovering .hero-fx {
+  opacity: 1;
+}
+
+.hero-spotlight {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    460px circle at var(--mx, 50%) var(--my, 35%),
+    rgba(244, 63, 94, 0.18),
+    rgba(99, 102, 241, 0.08) 42%,
+    transparent 72%
+  );
+}
+
+.hero-reticle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(225, 29, 72, 0.55);
+  background: rgba(244, 63, 94, 0.06);
+  transform: translate3d(var(--rx, -100px), var(--ry, -100px), 0) translate(-50%, -50%);
+  will-change: transform;
+}
+
+.hero-reticle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.2);
+}
+
+.hero-trail-pin {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(225, 29, 72, 0.55);
+  background: rgba(244, 63, 94, 0.18);
+  transform: translate(-50%, -50%) scale(0.6);
+  animation: heroTrailFade 0.75s ease-out forwards;
+}
+
+@keyframes heroTrailFade {
+  0% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.2);
+  }
+}
+
 .pill {
   display: inline-flex;
   align-items: center;
@@ -300,6 +378,7 @@ code {
   box-shadow: var(--shadow-lg);
   overflow: hidden;
   text-align: left;
+  transition: transform 0.25s ease-out;
 }
 
 .mockup-bar {
@@ -818,6 +897,12 @@ code {
 
   .footer-links {
     justify-content: center;
+  }
+}
+
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .hero-fx {
+    display: none;
   }
 }
 
