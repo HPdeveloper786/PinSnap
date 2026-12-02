@@ -18,6 +18,7 @@
       <div class="nav-links" id="nav-links">
         <a href="#features">Features</a>
         <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
         <a href="privacy.html">Privacy</a>
         <a class="btn btn-primary" href="#pricing">Get Pro</a>
       </div>
@@ -26,59 +27,100 @@
 
   <header class="hero">
     <div class="container">
-      <span class="pill">Chrome Extension • Manifest V3 • Privacy-First</span>
-      <h1>Visual Bug &amp; Client Feedback in One Click</h1>
+      <span class="pill">
+        <span class="pill-dot"></span>
+        Chrome Extension • Manifest V3 • Privacy-First
+      </span>
+      <h1>Visual Bug &amp; Client Feedback in <span class="text-gradient">One Click</span></h1>
       <p class="lead">
-        Stop chasing screenshots over email. Click any element on live sites or <code>localhost</code> to drop a numbered pin with auto-captured screenshots, CSS selectors, viewport size, and console errors.
+        Stop chasing cropped screenshots over email. Click any element on live sites or <code>localhost</code> to drop a numbered pin with auto-captured screenshots, CSS selectors, viewport size, and runtime console errors.
       </p>
       <div class="hero-ctas">
-        <a class="btn btn-primary" href="#pricing">Get PinSnap Pro</a>
+        <a class="btn btn-primary" href="#pricing">Get PinSnap Pro — $15/mo</a>
         <a class="btn btn-outline" href="#features">See How It Works</a>
+      </div>
+      <div class="trust-row">
+        <span>Works on localhost &amp; staging</span>
+        <span>Zero &lt;all_urls&gt; permission</span>
+        <span>14-day money-back guarantee</span>
       </div>
 
       <div class="mockup">
         <div class="mockup-bar">
-          <span class="dot"></span>
-          <span class="dot"></span>
-          <span class="dot"></span>
+          <span class="dot dot-red"></span>
+          <span class="dot dot-amber"></span>
+          <span class="dot dot-green"></span>
           <span class="mockup-url">https://staging.client-site.com — PinSnap Inspector Active</span>
         </div>
         <div class="mockup-body">
-          <div class="mock-target">
-            <span class="mock-pin">1</span>
-            <strong>Checkout CTA Button</strong>
-            <p style="font-size:13px;color:#475569;margin-top:6px;">
-              Clicked element automatically highlighted and annotated into a shareable screenshot.
-            </p>
+          <div class="mock-stage">
+            <div class="mock-target">
+              <span class="mock-pin">1</span>
+              <strong>Checkout CTA Button</strong>
+              <p style="font-size:13px;color:#475569;margin-top:6px;">
+                Clicked element is automatically highlighted and annotated into a shareable screenshot.
+              </p>
+            </div>
+            <div class="mock-resolved">
+              <span class="mock-pin mock-pin-green">2</span>
+              <strong>Hero Headline Contrast — Resolved</strong>
+              <p style="margin-top:4px;font-size:12.5px;">Client sign-off approved in exported HTML review.</p>
+            </div>
           </div>
           <div class="mock-card">
-            <strong>Pin #1 • Bug (High Priority)</strong>
-            <p style="margin-top:6px;color:#334155;">"Button shifts right on 1440px viewport and triggers checkout 500 error."</p>
+            <div class="mock-card-head">
+              <strong>Pin #1 • Bug Report</strong>
+              <span class="tag-bug">High Priority</span>
+            </div>
+            <p style="color:#334155;">"Button shifts right on 1440px viewport and triggers checkout 500 error."</p>
             <code>Selector: #checkout-cta
 Viewport: 1440x900 (DPR 2)
 Error: API 500 on /cart/summary</code>
+            <div class="mock-export-pills">
+              <span class="export-pill">Copy Markdown</span>
+              <span class="export-pill">Export Client HTML</span>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </header>
 
-  <section class="section" id="features">
+  <section class="section section-alt" id="features">
     <div class="container">
+      <div class="section-eyebrow">Workflow</div>
       <h2 class="section-title">Built for Freelancers, QA &amp; Small Agencies</h2>
-      <p class="section-sub">Everything you need for fast visual sign-offs without $50+/month enterprise bloat.</p>
+      <p class="section-sub">Everything you need for fast visual sign-offs without $50+/month enterprise seat taxes.</p>
       <div class="grid-3">
         <div class="card">
-          <h3>1. Click-to-Pin Any Element</h3>
+          <span class="step-badge">01</span>
+          <h3>Click-to-Pin Any Element</h3>
           <p>Hover and click any button, heading, or layout issue on staging sites or <code>localhost</code> to attach a numbered pin.</p>
         </div>
         <div class="card">
-          <h3>2. Auto Dev &amp; Error Context</h3>
+          <span class="step-badge">02</span>
+          <h3>Auto Dev &amp; Error Context</h3>
           <p>Every pin automatically records CSS selector, XPath, viewport size, DPR, annotated screenshot, and runtime console errors.</p>
         </div>
         <div class="card">
-          <h3>3. Accountless Client Exports</h3>
+          <span class="step-badge">03</span>
+          <h3>Accountless Client Exports</h3>
           <p>Copy clean Markdown for GitHub/Linear/Jira, or export a standalone interactive Client Review HTML file—no login needed.</p>
+        </div>
+      </div>
+
+      <div class="compare-box">
+        <div class="compare-item">
+          <strong>Fair Solo &amp; Studio Pricing</strong>
+          <span>$15/mo or $49 lifetime instead of $49–$199/mo agency tiers.</span>
+        </div>
+        <div class="compare-item">
+          <strong>Zero Client Friction</strong>
+          <span>Clients review exported interactive HTML reports without creating accounts.</span>
+        </div>
+        <div class="compare-item">
+          <strong>Local-First &amp; Lightweight</strong>
+          <span>Uses <code>activeTab</code> only when clicked—never spies on your browsing.</span>
         </div>
       </div>
     </div>
@@ -86,8 +128,9 @@ Error: API 500 on /cart/summary</code>
 
   <section class="section" id="pricing">
     <div class="container">
-      <h2 class="section-title">Simple, Fair Pricing</h2>
-      <p class="section-sub">Start free locally. Upgrade with a Lemon Squeezy license key when you need unlimited pins.</p>
+      <div class="section-eyebrow">Pricing</div>
+      <h2 class="section-title">Simple, Transparent Licensing</h2>
+      <p class="section-sub">Start free locally. Unlock unlimited pins with a Lemon Squeezy license key.</p>
       <div class="pricing-grid">
         <div class="price-card">
           <h3>Free Starter</h3>
@@ -102,6 +145,7 @@ Error: API 500 on /cart/summary</code>
         </div>
 
         <div class="price-card featured">
+          <span class="popular-badge">Best Value</span>
           <h3>PinSnap Pro</h3>
           <div class="price">$15 <span>/ month (or $49 lifetime)</span></div>
           <ul class="list">
@@ -113,6 +157,28 @@ Error: API 500 on /cart/summary</code>
           <!-- Replace href below with your real Lemon Squeezy checkout URL -->
           <a class="btn btn-primary" href="https://app.lemonsqueezy.com" target="_blank" rel="noreferrer">Buy License Key</a>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="faq">
+    <div class="container">
+      <div class="section-eyebrow">FAQ</div>
+      <h2 class="section-title">Common Questions</h2>
+      <p class="section-sub">Quick answers before you install or upgrade.</p>
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary>Do my clients need an account or Chrome extension?</summary>
+          <p>No. When you click <strong>Export Client HTML</strong>, PinSnap generates a standalone interactive report with screenshots, filters, and notes that anyone can open in any browser.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Does it work on localhost and password-protected staging sites?</summary>
+          <p>Yes. PinSnap runs directly inside your active browser tab, so it works seamlessly on <code>localhost</code>, staging URLs, and authenticated dashboards.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How does the Pro License Key work?</summary>
+          <p>After checkout via Lemon Squeezy, you receive a license key by email. Paste it into the PinSnap popup under <strong>Free → Activate</strong> to unlock Pro immediately.</p>
+        </details>
       </div>
     </div>
   </section>
