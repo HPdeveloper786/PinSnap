@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PinSnap Shared Review</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .review-wrap { max-width: 980px; margin: 28px auto 60px; padding: 0 20px; }
+    .review-header { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px 24px; margin-bottom: 20px; box-shadow: 0 6px 20px rgba(15,23,42,0.05); }
+    .review-header h1 { font-size: clamp(20px, 3vw, 24px); margin-bottom: 6px; }
+    .review-sub { font-size: 13px; color: #475569; word-break: break-all; }
+    .review-stats { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+    .stat-pill { background: #f1f5f9; border-radius: 9999px; padding: 4px 12px; font-size: 12px; font-weight: 700; }
+    .filters { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+    .fbtn { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .fbtn.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .review-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 18px; }
+    .pin-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 6px 18px rgba(15,23,42,0.04); }
+    .pin-card.is-resolved { border-color: #a7f3d0; background: #f0fdf4; }
+    .pin-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .pin-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pin-num { width: 28px; height: 28px; border-radius: 50%; background: #e11d48; color: #fff; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+    .pin-card.is-resolved .pin-num { background: #10b981; }
+    .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #f1f5f9; color: #334155; }
+    .status-pill { font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 9999px; margin-left: auto; }
+    .status-open { background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .status-resolved { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .shot { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; border: 1px solid #e2e8f0; cursor: zoom-in; }
+    .meta-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 9px 11px; font-size: 12px; color: #334155; }
+    .err-box { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; border-radius: 9px; padding: 8px 11px; font-size: 12px; }
+    .desc-input { width: 100%; min-height: 82px; border: 1px solid #cbd5e1; border-radius: 9px; padding: 9px 11px; font-size: 13.5px; font-family: inherit; background: #fff; }
+    .orig { font-size: 11.5px; color: #64748b; margin-top: 4px; }
+    .pin-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn-resolve { background: #10b981; border-color: #10b981; color: #fff; }
+    .btn-reopen { background: #f59e0b; border-color: #f59e0b; color: #111827; }
+    .save-msg { font-size: 12px; font-weight: 700; color: #047857; }
+    #img-modal { position: fixed; inset: 0; background: rgba(15,23,42,0.86); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 60; }
+    #img-modal img { max-width: 95vw; max-height: 92vh; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark"></span>
+        <span>PinSnap</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+      <div class="nav-links" id="nav-links">
+        <a href="index.html">Home</a>
+        <a href="privacy.html">Privacy</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="review-wrap">
+    <header class="review-header">
+      <h1 id="review-title">Loading Shared PinSnap Review...</h1>
+      <div class="review-sub" id="review-url">Anyone with this link can update pin descriptions or mark items Resolved.</div>
+      <div class="review-stats">
+        <span class="stat-pill" id="stat-total">Total: 0</span>
+        <span class="stat-pill" id="stat-open">Open: 0</span>
+        <span class="stat-pill" id="stat-resolved">Resolved: 0</span>
+        <div class="filters">
+          <button type="button" class="fbtn active" data-filter="all">All</button>
+          <button type="button" class="fbtn" data-filter="open">Open</button>
+          <button type="button" class="fbtn" data-filter="resolved">Resolved</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="review-grid" id="pins-grid"></section>
+  </main>
+
+  <div id="img-modal" onclick="this.style.display='none'">
+    <img id="img-modal-src" src="" alt="Full annotated screenshot" />
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>Powered by <strong>PinSnap</strong> — Visual Bug &amp; Client Feedback</div>
+      <div class="footer-links">
+        <a href="index.html">Get PinSnap</a>
+        <a href="privacy.html">Privacy Policy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="nav.js"></script>
+  <script>
+    const DEFAULT_API = location.hostname === 'localhost' || location.hostname === '127.0.0.1'
+      ? 'http://localhost:4173/api/demo/review'
+      : 'https://pinsnap-share-worker.YOUR_SUBDOMAIN.workers.dev/api/review';
+
+    const params = new URLSearchParams(location.search);
+    const reviewId = params.get('reviewId') || '';
+    const key = params.get('key') || '';
+    const apiBase = params.get('api') || DEFAULT_API;
+
+    const titleEl = document.getElementById('review-title');
+    const urlEl = document.getElementById('review-url');
+    const statTotal = document.getElementById('stat-total');
+    const statOpen = document.getElementById('stat-open');
+    const statResolved = document.getElementById('stat-resolved');
+    const pinsGrid = document.getElementById('pins-grid');
+    let currentFilter = 'all';
+    let currentReview = null;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    document.querySelectorAll('.fbtn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.fbtn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        if (currentReview) renderReview(currentReview);
+      });
+    });
+
+    async function patchPin(pinId, patch, msgEl) {
+      msgEl.textContent = 'Saving...';
+      const res = await fetch(`${apiBase}?id=${encodeURIComponent(reviewId)}&key=${encodeURIComponent(key)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pinId, ...patch })
+      });
+      const json = await res.json();
+      if (json.ok && json.review) {
+        currentReview = json.review;
+        renderReview(currentReview, pinId, patch.resolved === true ? 'Marked Resolved!' : 'Saved!');
+      } else {
+        msgEl.textContent = json.error || 'Error saving.';
+      }
+    }
+
+    function renderReview(review, savedPinId = null, savedText = '') {
+      currentReview = review;
+      const pins = review.pins || [];
+      const openCount = pins.filter((p) => !p.resolved).length;
+      const resolvedCount = pins.filter((p) => p.resolved).length;
+
+      titleEl.textContent = review.title || 'PinSnap Shared Review';
+      if (review.url) {
+        urlEl.innerHTML = `Page: <a href="${escapeHtml(review.url)}" target="_blank" rel="noreferrer">${escapeHtml(review.url)}</a> — Edit descriptions or mark items Resolved below.`;
+      }
+      statTotal.textContent = `Total: ${pins.length}`;
+      statOpen.textContent = `Open: ${openCount}`;
+      statResolved.textContent = `Resolved: ${resolvedCount}`;
+
+      pinsGrid.innerHTML = '';
+      pins.forEach((pin) => {
+        if (currentFilter === 'open' && pin.resolved) return;
+        if (currentFilter === 'resolved' && !pin.resolved) return;
+
+        const card = document.createElement('article');
+        card.className = `pin-card${pin.resolved ? ' is-resolved' : ''}`;
+
+        const shotHtml = pin.screenshot
+          ? `<img class="shot" src="${pin.screenshot}" alt="Pin #${pin.number} screenshot" />`
+          : '';
+
+        card.innerHTML = `
+          <div class="pin-head">
+            <div class="pin-title">
+              <span class="pin-num">${pin.number}</span>
+              <span class="badge">${escapeHtml(pin.category)}</span>
+              <span class="badge">${escapeHtml(pin.priority)}</span>
+            </div>
+            <span class="status-pill ${pin.resolved ? 'status-resolved' : 'status-open'}">
+              ${pin.resolved ? 'Resolved' : 'Open'}
+            </span>
+          </div>
+          ${shotHtml}
+          <div class="meta-box">
+            <div><strong>Element:</strong> <code>${escapeHtml(pin.selector)}</code> (${escapeHtml(pin.targetLabel)})</div>
+            <div><strong>Viewport:</strong> ${escapeHtml(pin.viewport)} • <strong>Revision:</strong> #${Number(pin.revision) || 1}</div>
+          </div>
+          ${Array.isArray(pin.errors) && pin.errors.length > 0 ? `<div class="err-box"><strong>Errors:</strong> ${escapeHtml(pin.errors.join(' | '))}</div>` : ''}
+          <div>
+            <textarea class="desc-input">${escapeHtml(pin.description)}</textarea>
+            <div class="orig">Original note: "${escapeHtml(pin.originalDescription)}"</div>
+          </div>
+          <div class="pin-actions">
+            <button type="button" class="btn btn-dark" data-act="save">Save Description</button>
+            <button type="button" class="btn ${pin.resolved ? 'btn-reopen' : 'btn-resolve'}" data-act="toggle">
+              ${pin.resolved ? 'Reopen' : 'Mark Resolved'}
+            </button>
+            <span class="save-msg">${savedPinId === pin.id ? escapeHtml(savedText) : ''}</span>
+          </div>
+        `;
+
+        const img = card.querySelector('.shot');
+        if (img) {
+          img.addEventListener('click', () => {
+            document.getElementById('img-modal-src').src = pin.screenshot;
+            document.getElementById('img-modal').style.display = 'flex';
+          });
+        }
+
+        const textarea = card.querySelector('.desc-input');
+        const msgEl = card.querySelector('.save-msg');
+        card.querySelector('[data-act="save"]').addEventListener('click', () => {
+          patchPin(pin.id, { description: textarea.value }, msgEl);
+        });
+        card.querySelector('[data-act="toggle"]').addEventListener('click', () => {
+          patchPin(pin.id, { resolved: !pin.resolved, description: textarea.value }, msgEl);
+        });
+
+        pinsGrid.appendChild(card);
+      });
+    }
+
+    async function load() {
+      if (!reviewId || !key) {
+        titleEl.textContent = 'Missing reviewId or key in link.';
+        return;
+      }
+      const res = await fetch(`${apiBase}?id=${encodeURIComponent(reviewId)}&key=${encodeURIComponent(key)}`);
+      const json = await res.json();
+      if (!json.ok || !json.review) {
+        titleEl.textContent = json.error || 'Review link not found.';
+        return;
+      }
+      renderReview(json.review);
+    }
+
+    load();
+  </script>
+</body>
+</html>
