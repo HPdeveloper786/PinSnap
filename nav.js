@@ -1,4 +1,8 @@
 (() => {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canHover = window.matchMedia('(hover: hover)').matches;
+
+  // Mobile navigation toggle
   const toggle = document.getElementById('nav-toggle');
   const links = document.getElementById('nav-links');
   if (toggle && links) {
@@ -15,12 +19,144 @@
     });
   }
 
+  // Sticky navbar elevation on scroll
+  const nav = document.getElementById('site-nav') || document.querySelector('.nav');
+  if (nav) {
+    const syncNavScroll = () => {
+      nav.classList.toggle('is-scrolled', window.scrollY > 12);
+    };
+    syncNavScroll();
+    window.addEventListener('scroll', syncNavScroll, { passive: true });
+  }
+
+  // Scroll-triggered reveal animations (accessible + safe fallback)
+  const reveals = document.querySelectorAll('.reveal');
+  if (reveals.length > 0) {
+    if (reducedMotion || typeof IntersectionObserver !== 'function') {
+      reveals.forEach((el) => el.classList.add('is-visible'));
+    } else {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -32px 0px' }
+      );
+      reveals.forEach((el) => observer.observe(el));
+    }
+  }
+
+  // Interactive Hero Pin Inspector Demo
+  const pinButtons = document.querySelectorAll('.mock-pin-btn[data-pin]');
+  const mockCard = document.getElementById('mock-card');
+  const mockTitle = document.getElementById('mock-card-title');
+  const mockBadge = document.getElementById('mock-card-badge');
+  const mockNote = document.getElementById('mock-card-note');
+  const mockTrace = document.getElementById('mock-card-trace');
+
+  const pinPresets = [
+    {
+      title: 'Pin #1 \u2022 Bug Report',
+      badge: 'High Priority',
+      badgeClass: 'tag-badge tag-bug',
+      note: '"Button shifts right on 1440px viewport and triggers checkout 500 error."',
+      trace: [
+        'Selector: #checkout-cta',
+        'Viewport: 1440x900 (DPR 2)',
+        'Network: POST 500 /cart/summary (412ms)',
+        'Console: Timed out loading summary'
+      ].join('\n')
+    },
+    {
+      title: 'Pin #2 \u2022 Client Review',
+      badge: 'Resolved',
+      badgeClass: 'tag-badge tag-resolved',
+      note: '"Updated headline contrast ratio to 7.2:1 — approved for production launch."',
+      trace: [
+        'Selector: header.hero > h1.display',
+        'Viewport: 1280x800 (DPR 1)',
+        'Share Link: All-in-One Review #84F2',
+        'Webhook: Slack #client-signoffs notified'
+      ].join('\n')
+    },
+    {
+      title: 'Pin #3 \u2022 Network & Console',
+      badge: 'Auto-Captured',
+      badgeClass: 'tag-badge tag-network',
+      note: '"Background fetch failed when clicking Apply Coupon on staging."',
+      trace: [
+        'Selector: form.coupon-box button[type="submit"]',
+        'Network: POST 500 /api/cart/coupon (389ms)',
+        'Console: Uncaught Error: Invalid JSON payload',
+        'Page Hook: Captured cleanly in MAIN world'
+      ].join('\n')
+    }
+  ];
+
+  if (pinButtons.length > 0 && mockCard && mockTitle && mockBadge && mockNote && mockTrace) {
+    pinButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-pin'));
+        const preset = pinPresets[idx];
+        if (!preset) return;
+
+        pinButtons.forEach((item) => {
+          const isCurrent = item === btn;
+          item.classList.toggle('is-active', isCurrent);
+          item.setAttribute('aria-pressed', String(isCurrent));
+        });
+
+        const applyPreset = () => {
+          mockTitle.textContent = preset.title;
+          mockBadge.textContent = preset.badge;
+          mockBadge.className = preset.badgeClass;
+          mockNote.textContent = preset.note;
+          mockTrace.textContent = preset.trace;
+        };
+
+        if (reducedMotion) {
+          applyPreset();
+          return;
+        }
+
+        mockCard.classList.add('is-switching');
+        window.setTimeout(() => {
+          applyPreset();
+          mockCard.classList.remove('is-switching');
+        }, 120);
+      });
+    });
+  }
+
+  // Interactive Pricing Switch (Monthly vs Lifetime display)
+  const billMonthly = document.getElementById('bill-monthly');
+  const billLifetime = document.getElementById('bill-lifetime');
+  const proPriceDisplay = document.getElementById('pro-price-display');
+  if (billMonthly && billLifetime && proPriceDisplay) {
+    const setBilling = (mode) => {
+      const isLifetime = mode === 'lifetime';
+      billMonthly.classList.toggle('is-active', !isLifetime);
+      billLifetime.classList.toggle('is-active', isLifetime);
+      billMonthly.setAttribute('aria-pressed', String(!isLifetime));
+      billLifetime.setAttribute('aria-pressed', String(isLifetime));
+
+      proPriceDisplay.innerHTML = isLifetime
+        ? '$49 <span>lifetime license (or $15/mo)</span>'
+        : '$15 <span>/ month (or $49 lifetime)</span>';
+    };
+
+    billMonthly.addEventListener('click', () => setBilling('monthly'));
+    billLifetime.addEventListener('click', () => setBilling('lifetime'));
+  }
+
   // Interactive Hero Mouse Animation (starts on hover inside .hero)
   const hero = document.getElementById('hero');
   const trails = document.getElementById('hero-trails');
   const mockup = hero?.querySelector('.mockup');
-  const canHover = window.matchMedia('(hover: hover)').matches;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (!hero || !trails || !canHover || reducedMotion) return;
 
