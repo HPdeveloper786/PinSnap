@@ -29,9 +29,20 @@
     window.addEventListener('scroll', syncNavScroll, { passive: true });
   }
 
-  // Scroll-triggered reveal animations (accessible + safe fallback)
+  // Scroll-triggered reveal animations (accessible + mobile scroll fallback)
   const reveals = document.querySelectorAll('.reveal');
   if (reveals.length > 0) {
+    const revealInView = () => {
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      reveals.forEach((el) => {
+        if (el.classList.contains('is-visible')) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= vh + 40 && rect.bottom >= -40) {
+          el.classList.add('is-visible');
+        }
+      });
+    };
+
     if (reducedMotion || typeof IntersectionObserver !== 'function') {
       reveals.forEach((el) => el.classList.add('is-visible'));
     } else {
@@ -44,9 +55,11 @@
             }
           });
         },
-        { threshold: 0.12, rootMargin: '0px 0px -32px 0px' }
+        { threshold: 0.04, rootMargin: '0px 0px 40px 0px' }
       );
       reveals.forEach((el) => observer.observe(el));
+      revealInView();
+      window.addEventListener('scroll', revealInView, { passive: true });
     }
   }
 
@@ -153,12 +166,12 @@
     billLifetime.addEventListener('click', () => setBilling('lifetime'));
   }
 
-  // Interactive Hero Mouse Animation (starts on hover inside .hero)
+  // Interactive Hero Animation (desktop hover + mobile touch ripples/spotlight)
   const hero = document.getElementById('hero');
   const trails = document.getElementById('hero-trails');
   const mockup = hero?.querySelector('.mockup');
 
-  if (!hero || !trails || !canHover || reducedMotion) return;
+  if (!hero || !trails || reducedMotion) return;
 
   let targetX = 0;
   let targetY = 0;
@@ -166,6 +179,7 @@
   let curY = 0;
   let rafId = null;
   let lastTrailAt = 0;
+  let hideTouchTimer = null;
 
   function spawnTrail(x, y) {
     if (trails.childElementCount > 14) {
@@ -192,38 +206,29 @@
     }
   }
 
-  hero.addEventListener('mouseenter', (e) => {
+  function updateHeroPoint(clientX, clientY, spawnNow) {
     const rect = hero.getBoundingClientRect();
-    targetX = e.clientX - rect.left;
-    targetY = e.clientY - rect.top;
-    curX = targetX;
-    curY = targetY;
-    hero.style.setProperty('--mx', `${targetX}px`);
-    hero.style.setProperty('--my', `${targetY}px`);
-    hero.style.setProperty('--rx', `${curX}px`);
-    hero.style.setProperty('--ry', `${curY}px`);
-    hero.classList.add('is-hovering');
-  });
-
-  hero.addEventListener('mousemove', (e) => {
-    const rect = hero.getBoundingClientRect();
-    targetX = e.clientX - rect.left;
-    targetY = e.clientY - rect.top;
+    targetX = clientX - rect.left;
+    targetY = clientY - rect.top;
 
     hero.style.setProperty('--mx', `${targetX.toFixed(1)}px`);
     hero.style.setProperty('--my', `${targetY.toFixed(1)}px`);
     if (!hero.classList.contains('is-hovering')) {
+      curX = targetX;
+      curY = targetY;
+      hero.style.setProperty('--rx', `${curX.toFixed(1)}px`);
+      hero.style.setProperty('--ry', `${curY.toFixed(1)}px`);
       hero.classList.add('is-hovering');
     }
 
-    if (mockup) {
+    if (mockup && canHover) {
       const nx = (targetX / rect.width - 0.5) * 2;
       const ny = (targetY / rect.height - 0.5) * 2;
       mockup.style.transform = `perspective(1200px) rotateX(${(-ny * 1.4).toFixed(2)}deg) rotateY(${(nx * 1.4).toFixed(2)}deg)`;
     }
 
     const now = performance.now();
-    if (now - lastTrailAt > 95) {
+    if (spawnNow || now - lastTrailAt > 95) {
       lastTrailAt = now;
       spawnTrail(targetX, targetY);
     }
@@ -231,16 +236,49 @@
     if (!rafId) {
       rafId = requestAnimationFrame(tick);
     }
+  }
+
+  if (canHover) {
+    hero.addEventListener('mouseenter', (e) => {
+      updateHeroPoint(e.clientX, e.clientY, false);
+    });
+
+    hero.addEventListener('mousemove', (e) => {
+      updateHeroPoint(e.clientX, e.clientY, false);
+    });
+
+    hero.addEventListener('mouseleave', () => {
+      hero.classList.remove('is-hovering');
+      if (mockup) {
+        mockup.style.transform = '';
+      }
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    });
+  }
+
+  hero.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && canHover) return;
+    updateHeroPoint(e.clientX, e.clientY, true);
+    if (hideTouchTimer) window.clearTimeout(hideTouchTimer);
+    hideTouchTimer = window.setTimeout(() => {
+      hero.classList.remove('is-hovering');
+    }, 1100);
   });
 
-  hero.addEventListener('mouseleave', () => {
-    hero.classList.remove('is-hovering');
-    if (mockup) {
-      mockup.style.transform = '';
-    }
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-  });
+  hero.addEventListener(
+    'touchmove',
+    (e) => {
+      const touch = e.touches && e.touches[0];
+      if (!touch) return;
+      updateHeroPoint(touch.clientX, touch.clientY, false);
+      if (hideTouchTimer) window.clearTimeout(hideTouchTimer);
+      hideTouchTimer = window.setTimeout(() => {
+        hero.classList.remove('is-hovering');
+      }, 900);
+    },
+    { passive: true }
+  );
 })();
