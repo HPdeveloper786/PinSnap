@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Client Audit Report — AuditSnap</title>
+  <style>
+    :root {
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --slate-50: #f8fafc;
+      --emerald-600: #059669;
+      --emerald-500: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--slate-50); color: var(--slate-900); line-height: 1.55; padding: 28px 16px 56px; }
+    .wrap { max-width: 940px; margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .topbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .topbar-label { font-size: 13px; font-weight: 700; color: var(--slate-500); }
+    .btn { border: 1px solid var(--slate-200); background: #fff; color: var(--slate-900); font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: 9px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-primary { background: var(--emerald-600); border-color: var(--emerald-600); color: #fff; }
+    .hero { background: var(--slate-900); color: #fff; border-radius: 18px; padding: 28px 30px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+    .eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #34d399; margin-bottom: 6px; }
+    .hero h1 { font-size: clamp(22px, 3vw, 28px); margin-bottom: 6px; word-break: break-word; }
+    .hero-meta { font-size: 13px; color: #cbd5e1; word-break: break-all; }
+    .score-pill { background: #fff; color: var(--slate-900); border-radius: 16px; padding: 14px 22px; text-align: center; min-width: 150px; }
+    .score-num { font-size: 34px; font-weight: 800; line-height: 1.1; }
+    .score-grade { font-size: 12.5px; font-weight: 700; color: var(--slate-500); margin-top: 3px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .cat-card { background: #fff; border: 1px solid var(--slate-200); border-radius: 14px; padding: 16px; }
+    .cat-top { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+    .bar { height: 7px; background: var(--slate-200); border-radius: 9999px; overflow: hidden; margin-bottom: 8px; }
+    .bar-fill { height: 100%; background: var(--emerald-500); border-radius: 9999px; }
+    .cat-meta { font-size: 12px; color: var(--slate-500); }
+    .section-h { font-size: 18px; margin-bottom: 12px; }
+    .issue-card { background: #fff; border: 1px solid var(--slate-200); border-left: 4px solid #cbd5e1; border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
+    .status-critical { border-left-color: #ef4444; }
+    .status-warning { border-left-color: #f59e0b; }
+    .status-pass { border-left-color: #10b981; }
+    .issue-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+    .issue-cat { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate-500); }
+    .issue-head h3 { font-size: 15.5px; margin-top: 2px; }
+    .badge { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 9999px; white-space: nowrap; }
+    .badge-critical { background: #fee2e2; color: #b91c1c; }
+    .badge-warning { background: #fef3c7; color: #b45309; }
+    .badge-pass { background: #d1fae5; color: #065f46; }
+    .issue-detail { font-size: 13.5px; color: var(--slate-700); }
+    .issue-boxes { margin-top: 10px; padding-top: 10px; border-top: 1px solid #f1f5f9; display: grid; gap: 6px; font-size: 13px; color: #475569; }
+    .cta-box { margin-top: 24px; background: #fff; border: 1px solid #a7f3d0; border-radius: 14px; padding: 20px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    .empty { background: #fff; border: 1px solid var(--slate-200); border-radius: 14px; padding: 36px; text-align: center; color: var(--slate-500); }
+    @media print { .topbar { display: none; } body { background: #fff; padding: 0; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="topbar-left">
+        <a class="btn" href="products.html">&larr; All Products</a>
+        <div class="topbar-label" id="report-top-label">Live Audit Report</div>
+      </div>
+      <div>
+        <button type="button" class="btn" id="print-btn">Print / Save PDF</button>
+      </div>
+    </div>
+    <div id="report-root">
+      <div class="empty">Loading audit report...</div>
+    </div>
+  </div>
+  <script>
+    (async () => {
+      const root = document.getElementById('report-root');
+      const printBtn = document.getElementById('print-btn');
+      if (printBtn) {
+        printBtn.addEventListener('click', () => window.print());
+      }
+
+      const STATIC_DEMO = {
+        isPro: true,
+        agency: {
+          agencyName: 'Apex Growth Studio',
+          agencyEmail: 'hello@apexgrowth.example',
+          agencyCtaLabel: 'Book Free 15-Min Fix Call',
+          agencyCtaUrl: 'mailto:hello@apexgrowth.example'
+        },
+        report: {
+          hostname: 'brightsmile-dental.example.com',
+          url: 'https://brightsmile-dental.example.com/',
+          score: 65,
+          grade: 'C',
+          summary: { criticalCount: 2, warningCount: 9, passCount: 7 },
+          categories: [
+            { label: 'SEO', score: 54, critical: 1, warnings: 5, passed: 1 },
+            { label: 'Performance', score: 78, critical: 0, warnings: 2, passed: 2 },
+            { label: 'Accessibility', score: 63, critical: 1, warnings: 1, passed: 2 },
+            { label: 'Social & Trust', score: 79, critical: 0, warnings: 2, passed: 1 }
+          ],
+          checks: [
+            { category: 'SEO', title: 'Missing meta description', status: 'critical', detail: 'No <meta name="description"> tag detected.', impact: 'Search engines auto-pull random page text, lowering organic click-through rates.', fix: 'Add a compelling 120–155 character meta description with a clear call to action.' },
+            { category: 'Accessibility', title: '4 image(s) missing alt text', status: 'critical', detail: '4 of 6 images lack descriptive alt attributes.', impact: 'Hurts accessibility compliance and forfeits Google Image search traffic.', fix: 'Add descriptive alt="..." text to informative photos.' },
+            { category: 'SEO', title: 'Multiple <h1> tags found (2)', status: 'warning', detail: 'Detected 2 <h1> elements instead of a single main headline.', impact: 'Dilutes primary keyword focus and creates unclear screen-reader hierarchy.', fix: 'Keep only one <h1> per page and demote secondary headings to <h2>.' },
+            { category: 'Performance', title: '2 render-blocking script(s) in <head>', status: 'warning', detail: '2 <script src="..."> tag(s) in <head> lack defer/async/module.', impact: 'Synchronous scripts delay First Contentful Paint on mobile connections.', fix: 'Add "defer" or move non-critical scripts out of <head>.' },
+            { category: 'Social & Trust', title: 'HTTPS encryption active', status: 'pass', detail: 'Served securely over HTTPS.', impact: '', fix: '' }
+          ]
+        }
+      };
+
+      const params = new URLSearchParams(location.search);
+      const id = params.get('id') || 'demo-101';
+
+      let data = null;
+      try {
+        const res = await fetch(`/api/audits?id=${encodeURIComponent(id)}`);
+        if (res.ok) {
+          data = await res.json();
+        }
+      } catch {
+        // Static hosting fallback handled below
+      }
+
+      if ((!data || !data.report) && id === 'demo-101') {
+        data = STATIC_DEMO;
+      }
+
+      if (!data || !data.report) {
+        root.innerHTML = '';
+        const div = document.createElement('div');
+        div.className = 'empty';
+        div.textContent = 'Audit report not found.';
+        root.appendChild(div);
+        return;
+      }
+
+      const { report, agency, isPro } = data;
+      const whiteLabel = Boolean(isPro && agency?.agencyName);
+      const preparedBy = whiteLabel ? agency.agencyName : 'AuditSnap';
+
+      const esc = (v) => {
+        const d = document.createElement('div');
+        d.textContent = String(v ?? '');
+        return d.innerHTML;
+      };
+
+      const safeUrl = (raw) => {
+        try {
+          const u = new URL(String(raw || ''));
+          return u.protocol === 'https:' || u.protocol === 'http:' || u.protocol === 'mailto:' ? u.toString() : '';
+        } catch {
+          return '';
+        }
+      };
+
+      const scoreColor = report.score >= 85 ? '#059669' : report.score >= 65 ? '#d97706' : '#dc2626';
+      document.title = `${report.hostname} — Audit Report (${report.score}/100)`;
+      document.getElementById('report-top-label').textContent = `Prepared by ${preparedBy}`;
+
+      const catsHtml = (report.categories || []).map((c) => `
+        <div class="cat-card">
+          <div class="cat-top"><span>${esc(c.label)}</span><strong>${Number(c.score)}/100</strong></div>
+          <div class="bar"><div class="bar-fill" style="width:${Math.max(6, Math.min(100, Number(c.score)))}%"></div></div>
+          <div class="cat-meta">${Number(c.critical)} critical &bull; ${Number(c.warnings)} warnings &bull; ${Number(c.passed)} passed</div>
+        </div>`).join('');
+
+      const rank = { critical: 0, warning: 1, pass: 2 };
+      const sorted = [...(report.checks || [])].sort((a, b) => (rank[a.status] ?? 3) - (rank[b.status] ?? 3));
+
+      const checksHtml = sorted.map((c) => {
+        const label = c.status === 'critical' ? 'Critical' : c.status === 'warning' ? 'Warning' : 'Passed';
+        return `
+          <div class="issue-card status-${esc(c.status)}">
+            <div class="issue-head">
+              <div>
+                <span class="issue-cat">${esc(c.category)}</span>
+                <h3>${esc(c.title)}</h3>
+              </div>
+              <span class="badge badge-${esc(c.status)}">${label}</span>
+            </div>
+            <p class="issue-detail">${esc(c.detail)}</p>
+            ${c.status !== 'pass' ? `
+              <div class="issue-boxes">
+                <div><strong>Why It Matters:</strong> ${esc(c.impact)}</div>
+                <div><strong>How to Fix:</strong> ${esc(c.fix)}</div>
+              </div>` : ''}
+          </div>`;
+      }).join('');
+
+      const ctaUrl = whiteLabel ? safeUrl(agency.agencyCtaUrl) : '';
+      const ctaEmail = whiteLabel ? (agency.agencyEmail || '') : '';
+      const ctaLabel = whiteLabel && agency.agencyCtaLabel ? agency.agencyCtaLabel : 'Request Fixes';
+      const ctaHtml = whiteLabel && (ctaUrl || ctaEmail) ? `
+        <div class="cta-box">
+          <div>
+            <strong>Ready to fix these issues on ${esc(report.hostname)}?</strong>
+            <div style="font-size:13px;color:#475569;">Prepared by ${esc(preparedBy)}${ctaEmail ? ` &bull; ${esc(ctaEmail)}` : ''}</div>
+          </div>
+          <a class="btn btn-primary" href="${esc(ctaUrl || `mailto:${ctaEmail}`)}" target="_blank" rel="noreferrer">${esc(ctaLabel)}</a>
+        </div>` : '';
+
+      root.innerHTML = `
+        <div class="hero">
+          <div>
+            <div class="eyebrow">Prepared by ${esc(preparedBy)}</div>
+            <h1>Website &amp; SEO Audit: ${esc(report.hostname)}</h1>
+            <div class="hero-meta">${esc(report.url)}</div>
+          </div>
+          <div class="score-pill">
+            <div class="score-num" style="color:${scoreColor}">${Number(report.score)}/100</div>
+            <div class="score-grade">Grade ${esc(report.grade)} &bull; ${Number(report.summary.criticalCount)} Critical</div>
+          </div>
+        </div>
+        <div class="grid-4">${catsHtml}</div>
+        <h2 class="section-h">Detailed Audit Checklist (${sorted.length} checks)</h2>
+        ${checksHtml}
+        ${ctaHtml}`;
+    })();
+  </script>
+</body>
+</html>

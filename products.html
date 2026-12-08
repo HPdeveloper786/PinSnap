@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Products — PinSnap &amp; AuditSnap Chrome Extensions</title>
+  <meta name="description" content="Explore PinSnap for visual bug & client feedback and AuditSnap for 1-click white-label SEO client audits — one lightweight suite without enterprise seat taxes." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="products.css" />
+</head>
+<body>
+  <nav class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="products.html">
+        <span class="studio-mark" aria-hidden="true">HP</span>
+        <span>PinSnap &amp; AuditSnap</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
+      </button>
+      <div class="nav-links" id="nav-links">
+        <a href="products.html" class="is-current">Products</a>
+        <a href="index.html">PinSnap</a>
+        <a href="auditsnap.html">AuditSnap</a>
+        <a href="#tour">Tour</a>
+        <a href="#bundle">Pricing</a>
+        <a class="btn btn-dark" href="#bundle">Get Both</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="container">
+      <div class="hero-pill">2 Lightweight Chrome Extensions &bull; Built for Agencies &amp; Freelancers</div>
+      <h1>Visual Bug Feedback &amp; <span class="hl-emerald">1-Click Site Audits</span> — Without <span class="hl-yellow">$99/mo</span> Bloat</h1>
+      <p class="lead">
+        Stop chasing screenshots over email or spending 45 minutes auditing prospect sites manually. Win clients with <strong>AuditSnap</strong> and deliver pixel-perfect QA with <strong>PinSnap</strong>.
+      </p>
+      <div class="hero-ctas">
+        <a class="btn btn-yellow" href="#bundle">Get Agency Bundle — $89 Lifetime</a>
+        <a class="btn btn-outline-dark" href="#features">Explore Deep-Dive Features</a>
+      </div>
+
+      <!-- Marker.io-Style Interactive 4-Tab Product Tour -->
+      <div class="tour-shell" id="tour">
+        <div class="tour-tabs" role="tablist" aria-label="Interactive product tour">
+          <button type="button" class="tour-tab is-active" data-tour="0" role="tab" aria-selected="true">
+            <span class="tour-tab-num">01 &bull; PinSnap</span>
+            <strong>Snap &amp; Annotate</strong>
+            <span class="sub">Arrows, pins &amp; PII blur</span>
+          </button>
+          <button type="button" class="tour-tab" data-tour="1" role="tab" aria-selected="false">
+            <span class="tour-tab-num">02 &bull; PinSnap</span>
+            <strong>Console &amp; Network</strong>
+            <span class="sub">Auto error capture</span>
+          </button>
+          <button type="button" class="tour-tab" data-tour="2" role="tab" aria-selected="false">
+            <span class="tour-tab-num">03 &bull; AuditSnap</span>
+            <strong>18-Point Site Audit</strong>
+            <span class="sub">SEO, speed &amp; a11y score</span>
+          </button>
+          <button type="button" class="tour-tab" data-tour="3" role="tab" aria-selected="false">
+            <span class="tour-tab-num">04 &bull; Pro Suite</span>
+            <strong>Client Sync &amp; Pitch</strong>
+            <span class="sub">White-label &amp; webhooks</span>
+          </button>
+        </div>
+
+        <div class="tour-stage" id="tour-stage" aria-live="polite">
+          <div class="tour-copy">
+            <span class="tour-badge pinsnap" id="tour-badge">PinSnap &bull; Visual Feedback</span>
+            <h3 id="tour-title">Click any element to pin annotated feedback</h3>
+            <p id="tour-desc">Skip messy cropped screenshots. Hover and click on live sites or localhost to capture an annotated screenshot with red arrows and PII blur.</p>
+            <ul class="tour-bullets" id="tour-bullets">
+              <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Moveable pin boxes anywhere on screen</span></li>
+              <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Built-in arrow drawing &amp; blur redaction tools</span></li>
+              <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>5 free pins/day &mdash; unlimited in PinSnap Pro</span></li>
+            </ul>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <a class="btn btn-yellow" href="index.html">Open PinSnap</a>
+              <a class="btn btn-emerald" href="auditsnap.html">Open AuditSnap</a>
+            </div>
+          </div>
+
+          <div class="tour-visual" id="tour-visual">
+            <div class="visual-card dark">
+              <div class="visual-row">
+                <strong>Pin #1 &bull; Checkout CTA Button</strong>
+                <span style="font-size:11px;font-weight:700;background:rgba(250,204,21,0.16);color:#facc15;padding:3px 9px;border-radius:9999px;">Arrow &amp; Blur Active</span>
+              </div>
+              <p style="font-size:13px;color:#d4d4d8;">"Button shifts right on 1440px viewport &mdash; redacted customer email <span class="blur-demo">vip@client.com</span> before export."</p>
+              <div class="visual-code">Selector: #checkout-cta
+Viewport: 1440x900 (DPR 2)
+Origin: https://staging.client-site.com</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="strip">
+    <div class="container strip-grid">
+      <div class="strip-item">
+        <strong>01. Win Prospects (AuditSnap)</strong>
+        <span>Run a 1-click audit &amp; send a white-label pitch report.</span>
+      </div>
+      <div class="strip-item">
+        <strong>02. Build &amp; QA (PinSnap)</strong>
+        <span>Pin visual fixes with console/XHR errors on localhost &amp; staging.</span>
+      </div>
+      <div class="strip-item">
+        <strong>03. Sign Off Without Accounts</strong>
+        <span>Clients review live links &amp; mark pins Resolved with zero login.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Alternating Deep-Dive Sections (Marker.io style) -->
+  <section class="section section-white" id="features">
+    <div class="container">
+      <div class="section-eyebrow reveal">Product Deep-Dive</div>
+      <h2 class="section-title reveal">Built Like Your Best Developer &amp; QA Analyst</h2>
+      <p class="section-sub reveal">Every detail clients miss in emails and every metric agencies check before a sales call &mdash; captured automatically.</p>
+
+      <!-- Deep Dive 1 -->
+      <div class="split reveal">
+        <div class="split-copy">
+          <span class="kicker yellow">PinSnap &bull; Visual Markup</span>
+          <h3>On-site pinning, moveable boxes, arrows &amp; PII blur</h3>
+          <p>Click any element on live websites, staging links, or <code>localhost</code>. Drag the pin popover out of the way, draw clear red arrows pointing at layout bugs, and blur sensitive emails or API keys before sharing.</p>
+          <ul class="check-list">
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Moveable pin dialog lets you inspect underlying UI freely</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Exact CSS selector, XPath, viewport width &amp; DPR saved per pin</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Uses <code>activeTab</code> only on click &mdash; zero <code>&lt;all_urls&gt;</code> spying</span></li>
+          </ul>
+          <a class="btn btn-outline" href="index.html">Explore PinSnap Features &rarr;</a>
+        </div>
+        <div class="split-media dark-frame">
+          <div class="pin-demo-box">
+            <div style="display:flex;align-items:center;margin-bottom:10px;">
+              <span class="pin-dot-badge">1</span>
+              <strong>Header Nav Overlap on 1024px</strong>
+            </div>
+            <p style="font-size:13px;color:#d4d4d8;margin-bottom:10px;">Customer email <span class="blur-demo">ceo@acme.io</span> blurred automatically in screenshot.</p>
+            <div class="visual-code">XPath: /html/body/header/nav/button[2]
+Viewport: 1024x768 &bull; Annotated PNG Ready</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Deep Dive 2 -->
+      <div class="split reverse reveal">
+        <div class="split-copy">
+          <span class="kicker yellow">PinSnap &bull; Developer Diagnostics</span>
+          <h3>Automatic console errors &amp; failed fetch/XHR requests</h3>
+          <p>Clients only know a button "didn't work." PinSnap hooks into the page context cleanly so every bug pin automatically logs runtime JavaScript errors, promise rejections, and failed API status codes.</p>
+          <ul class="check-list">
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Captures <code>console.error</code>, <code>window.error</code> &amp; <code>unhandledrejection</code></span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Records 4xx/5xx <code>fetch()</code> and <code>XMLHttpRequest</code> latency</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Copy Markdown straight into GitHub Issues, Linear, or Jira</span></li>
+          </ul>
+          <a class="btn btn-outline" href="index.html#pricing">Compare PinSnap Plans &rarr;</a>
+        </div>
+        <div class="split-media dark-frame">
+          <div style="font-size:12px;font-weight:700;color:#38bdf8;margin-bottom:8px;">AUTO-CAPTURED RUNTIME TELEMETRY</div>
+          <div class="visual-code">GET 404 https://staging.app/api/pricing (184ms)
+POST 500 https://staging.app/api/checkout (412ms)
+console.error: Timed out waiting for session
+viewport: 1440x900 (DPR 2) &bull; Chrome MV3</div>
+        </div>
+      </div>
+
+      <!-- Deep Dive 3 -->
+      <div class="split reveal">
+        <div class="split-copy">
+          <span class="kicker emerald">AuditSnap &bull; Client Acquisition</span>
+          <h3>18-point site audit + instant White-Label Pitch Email</h3>
+          <p>Turn cold prospects into paying retainers. AuditSnap inspects any site in 1 click across SEO, speed, accessibility &amp; trust, builds a scored report under your agency's name, and drafts a custom outreach email.</p>
+          <ul class="check-list">
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Checks meta tags, H1 structure, JSON-LD, TTFB, blocking scripts &amp; alts</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>White-Label HTML &amp; Live Share links with your "Book a Fix Call" CTA</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>1 free audit/day &mdash; unlimited client audits in AuditSnap Pro</span></li>
+          </ul>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a class="btn btn-emerald" href="auditsnap.html">Explore AuditSnap</a>
+            <a class="btn btn-outline" href="report.html?id=demo-101">Live Sample Report</a>
+          </div>
+        </div>
+        <div class="split-media">
+          <div class="visual-row">
+            <div>
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#059669;">Prepared by Apex Growth Studio</div>
+              <strong style="font-size:16px;">brightsmile-dental.example.com</strong>
+            </div>
+            <span style="font-size:13px;font-weight:800;background:#fef3c7;color:#d97706;padding:5px 11px;border-radius:9999px;">65 / 100 (Grade C)</span>
+          </div>
+          <div class="visual-bars">
+            <div class="v-bar-row"><div class="v-bar-head"><span>SEO</span><span>54/100</span></div><div class="v-track"><div class="v-fill" style="width:54%;background:#dc2626"></div></div></div>
+            <div class="v-bar-row"><div class="v-bar-head"><span>Performance</span><span>78/100</span></div><div class="v-track"><div class="v-fill" style="width:78%"></div></div></div>
+            <div class="v-bar-row"><div class="v-bar-head"><span>Accessibility</span><span>63/100</span></div><div class="v-track"><div class="v-fill" style="width:63%;background:#d97706"></div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Deep Dive 4 -->
+      <div class="split reverse reveal">
+        <div class="split-copy">
+          <span class="kicker emerald">Pro Suite &bull; Client Collaboration</span>
+          <h3>Zero-login client portals, 2-way updates &amp; Slack webhooks</h3>
+          <p>Clients never create accounts or install extensions. Share a standalone HTML report or 1 All-in-One Live Link where recipients edit pin notes, mark items Resolved, and trigger Slack or Discord alerts automatically.</p>
+          <ul class="check-list">
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>All-in-One Live Share Links combine all page pins in one URL</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Slack &amp; Discord webhook pings whenever clients edit or resolve feedback</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Print-ready PDF layout for white-label AuditSnap deliverables</span></li>
+          </ul>
+          <a class="btn btn-dark" href="#bundle">See Bundle Pricing &rarr;</a>
+        </div>
+        <div class="split-media">
+          <div class="visual-card" style="margin-bottom:12px;">
+            <div class="visual-row">
+              <strong>Live Client Sign-Off #84F2</strong>
+              <span style="font-size:11px;font-weight:700;background:#ecfdf5;color:#059669;padding:3px 9px;border-radius:9999px;">Resolved Sync</span>
+            </div>
+            <p style="font-size:13px;color:#475569;">Client edited Pin #2 description and marked Resolved with zero login required.</p>
+          </div>
+          <div class="visual-card dark">
+            <div style="font-size:11px;font-weight:700;color:#34d399;margin-bottom:4px;">SLACK / DISCORD WEBHOOK</div>
+            <div style="font-size:12.5px;font-family:var(--font-mono);color:#e2e8f0;">[PinSnap] Pin #2 marked Resolved on "Acme Staging"</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Exports & Integrations Ecosystem Grid -->
+  <section class="section">
+    <div class="container">
+      <div class="section-eyebrow reveal">Works With Your Stack</div>
+      <h2 class="section-title reveal">Fast Exports &amp; Direct Notifications</h2>
+      <p class="section-sub reveal">Plug both extensions cleanly into your agency workflow without forcing clients into heavy dashboards.</p>
+      <div class="eco-grid reveal">
+        <div class="eco-card"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg></span><div><strong>Slack Alerts</strong><span>Instant webhook pings when clients update pins.</span></div></div>
+        <div class="eco-card"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /></svg></span><div><strong>Discord Webhooks</strong><span>Real-time QA updates straight in team channels.</span></div></div>
+        <div class="eco-card"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /></svg></span><div><strong>Client HTML &amp; PDF</strong><span>Standalone branded reports any client can open.</span></div></div>
+        <div class="eco-card"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" /></svg></span><div><strong>GitHub / Jira / Linear MD</strong><span>Structured bug markdown ready to paste anywhere.</span></div></div>
+        <div class="eco-card"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg></span><div><strong>Live Share Links</strong><span>All-in-one share URLs for feedback &amp; SEO audits.</span></div></div>
+        <div class="eco-card"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2" /><line x1="8" y1="21" x2="16" y2="21" /></svg></span><div><strong>Localhost &amp; Staging</strong><span>Inspect authenticated dashboards behind logins.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3-Tier Pricing + Bundle + Enterprise Comparison -->
+  <section class="section section-white" id="bundle">
+    <div class="container">
+      <div class="section-eyebrow reveal">Simple Studio Pricing</div>
+      <h2 class="section-title reveal">Buy Individual Pro Keys or Save with the Bundle</h2>
+      <p class="section-sub reveal">Start free every day in either Chrome extension, or unlock unlimited agency workflows with a one-time lifetime license.</p>
+
+      <div class="pricing-3 reveal">
+        <div class="tier-card">
+          <h3>PinSnap Pro</h3>
+          <p class="tier-sub">Visual bug reporting, screenshots &amp; client QA sync</p>
+          <div class="tier-price">$15/mo</div>
+          <div class="tier-meta">or $49 lifetime &bull; Free: 5 pins/day</div>
+          <ul class="tier-list">
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Unlimited pins across all pages &amp; sites</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>All-in-One Live Share Links</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Slack &amp; Discord webhook notifications</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Arrow &amp; blur annotations + console/XHR logs</span></li>
+          </ul>
+          <div class="tier-actions">
+            <a class="btn btn-dark" href="index.html#pricing">Get PinSnap Pro</a>
+          </div>
+        </div>
+
+        <div class="tier-card bundle">
+          <span class="popular-pill">Best Value &bull; Save $19</span>
+          <h3>Full Agency Bundle</h3>
+          <p class="tier-sub">PinSnap Pro + AuditSnap Pro together for end-to-end client delivery</p>
+          <div class="tier-price">$89 Lifetime</div>
+          <div class="tier-meta">or $29/mo &bull; Includes both Pro extensions</div>
+          <ul class="tier-list">
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Full PinSnap Pro + AuditSnap Pro unlocked</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>White-label SEO reports &amp; cold pitch emails</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Visual QA pins, Live Links &amp; webhooks</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Zero per-seat client charges</span></li>
+          </ul>
+          <div class="tier-actions">
+            <a class="btn btn-yellow" href="https://app.lemonsqueezy.com" target="_blank" rel="noreferrer">Buy Agency Bundle</a>
+          </div>
+        </div>
+
+        <div class="tier-card">
+          <h3>AuditSnap Pro</h3>
+          <p class="tier-sub">1-click SEO, speed &amp; accessibility client pitch audits</p>
+          <div class="tier-price">$19/mo</div>
+          <div class="tier-meta">or $59 lifetime &bull; Free: 1 audit/day</div>
+          <ul class="tier-list">
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Unlimited 18-point website audits</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>White-label agency logo &amp; Book Call CTA</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Personalized Cold Outreach Pitch copy</span></li>
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Live Share Report links &amp; PDF print view</span></li>
+          </ul>
+          <div class="tier-actions">
+            <a class="btn btn-emerald" href="auditsnap.html#pricing">Get AuditSnap Pro</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="vs-wrap reveal">
+        <table class="vs-table">
+          <thead>
+            <tr>
+              <th>Comparison</th>
+              <th>PinSnap Pro</th>
+              <th>AuditSnap Pro</th>
+              <th>Enterprise Tools (Marker.io / Semrush)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Pricing</strong></td>
+              <td class="good">$15/mo or $49 lifetime</td>
+              <td class="good">$19/mo or $59 lifetime</td>
+              <td>$59 &ndash; $199+/mo recurring seats</td>
+            </tr>
+            <tr>
+              <td><strong>Primary Job</strong></td>
+              <td>Visual bugs, arrows/blur &amp; dev logs</td>
+              <td>Prospect audits &amp; cold outreach pitches</td>
+              <td>Requires separate expensive tools</td>
+            </tr>
+            <tr>
+              <td><strong>Localhost &amp; Logins</strong></td>
+              <td class="good">Instant via <code>activeTab</code></td>
+              <td class="good">Instant via <code>activeTab</code></td>
+              <td>Often blocked or needs SDK embed</td>
+            </tr>
+            <tr>
+              <td><strong>Client Friction</strong></td>
+              <td class="good">Zero login Live Share Links</td>
+              <td class="good">Zero login PDF / Live Reports</td>
+              <td>Account onboarding required</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="cta-band reveal">
+        <h2>Ready to Audit Prospects &amp; Ship Cleaner Sites?</h2>
+        <p>Install PinSnap and AuditSnap free, or unlock both Pro extensions today with zero recurring seat bloat.</p>
+        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+          <a class="btn btn-yellow" href="index.html">Explore PinSnap</a>
+          <a class="btn btn-emerald" href="auditsnap.html">Explore AuditSnap</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>&copy; 2026 PinSnap &amp; AuditSnap. All rights reserved.</div>
+      <div class="footer-links">
+        <a href="products.html">Products</a>
+        <a href="index.html">PinSnap</a>
+        <a href="auditsnap.html">AuditSnap</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Refunds</a>
+        <a href="mailto:info.hpdeveloper@gmail.com">Support</a>
+      </div>
+    </div>
+  </footer>
+  <script src="products-nav.js"></script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AuditSnap — 1-Click Website &amp; SEO Client Audits for Chrome</title>
+  <meta name="description" content="Scan any prospect website in 1 click for SEO, speed, accessibility, and social gaps. Export white-label HTML reports, Live Share Links, and personalized cold email pitches." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="auditsnap.css" />
+</head>
+<body>
+  <nav class="nav" id="site-nav">
+    <div class="container nav-inner">
+      <a class="brand" href="auditsnap.html">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>AuditSnap</span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="6" x2="20" y2="6" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="18" x2="20" y2="18" />
+        </svg>
+      </button>
+      <div class="nav-links" id="nav-links">
+        <a href="products.html">Products</a>
+        <a href="index.html">PinSnap</a>
+        <a href="#features">Features</a>
+        <a href="#pricing">Pricing</a>
+        <a href="report.html?id=demo-101">Live Sample</a>
+        <a class="btn btn-primary" href="#pricing">Get Pro</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero" id="hero">
+    <div class="hero-fx" aria-hidden="true">
+      <div class="hero-spotlight"></div>
+      <div class="hero-reticle" id="hero-reticle"></div>
+      <div class="hero-trails" id="hero-trails"></div>
+    </div>
+    <div class="container">
+      <span class="pill">
+        <span class="pill-dot" aria-hidden="true"></span>
+        Chrome Extension &bull; 18-Point Audit &bull; White-Label
+      </span>
+      <h1>Win Clients Faster with <span class="text-gradient">1-Click Site Audits</span></h1>
+      <p class="lead">
+        Stop spending 45 minutes auditing websites manually before pitching clients. Scan any website in Chrome, generate a scored <strong>White-Label Audit Report</strong>, and copy a custom cold outreach pitch in 5 seconds.
+      </p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="#pricing">
+          <span>Get AuditSnap Pro — $19/mo</span>
+          <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+        </a>
+        <a class="btn btn-outline" href="report.html?id=demo-101">See Live Client Report</a>
+      </div>
+      <div class="trust-row">
+        <span class="trust-item">
+          <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+          1 free audit per day — zero signup
+        </span>
+        <span class="trust-item">
+          <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" /><path d="m9 12 2 2 4-4" /></svg>
+          White-label agency reports &amp; pitches
+        </span>
+      </div>
+
+      <div class="mockup-wrap">
+        <div class="mockup">
+          <div class="mockup-bar">
+            <div class="mockup-dots" aria-hidden="true">
+              <span class="dot dot-red"></span>
+              <span class="dot dot-amber"></span>
+              <span class="dot dot-green"></span>
+            </div>
+            <span class="mockup-url">AuditSnap Extension &bull; Instant Prospect Scanner</span>
+            <span class="mockup-live-badge">Interactive Preview</span>
+          </div>
+          <div class="mockup-body">
+            <div class="mock-stage">
+              <div class="mock-stage-label">Select a prospect site to preview audit output</div>
+
+              <button type="button" class="audit-sample-btn is-active" data-sample="0" aria-pressed="true">
+                <div>
+                  <strong>BrightSmile Dental Studio</strong>
+                  <span class="meta">Missing meta description &bull; 2 H1 tags &bull; 4 unlabelled imgs</span>
+                </div>
+                <span class="mini-score low">61/100</span>
+              </button>
+
+              <button type="button" class="audit-sample-btn" data-sample="1" aria-pressed="false">
+                <div>
+                  <strong>UrbanRoast Coffee Store</strong>
+                  <span class="meta">No Schema JSON-LD &bull; 3 blocking scripts &bull; Missing OG</span>
+                </div>
+                <span class="mini-score mid">74/100</span>
+              </button>
+
+              <button type="button" class="audit-sample-btn" data-sample="2" aria-pressed="false">
+                <div>
+                  <strong>Apex Cloud Analytics</strong>
+                  <span class="meta">HTTPS, SEO &amp; Schema optimized &bull; Minor DOM weight check</span>
+                </div>
+                <span class="mini-score high">93/100</span>
+              </button>
+            </div>
+
+            <div class="mock-card" id="mock-card" aria-live="polite">
+              <div>
+                <div class="mock-card-head">
+                  <strong id="mock-card-title">brightsmile-dental.example.com</strong>
+                  <span class="tag-badge tag-grade-low" id="mock-card-badge">Score 61/100 (Grade D)</span>
+                </div>
+                <ul class="mock-findings" id="mock-findings">
+                  <li><strong>Critical:</strong> Missing <code>&lt;meta name="description"&gt;</code> — Google truncates snippet CTR.</li>
+                  <li><strong>Critical:</strong> 4 of 6 images missing descriptive <code>alt</code> attributes.</li>
+                  <li><strong>Warning:</strong> 2 render-blocking scripts in <code>&lt;head&gt;</code> slow mobile FCP.</li>
+                </ul>
+              </div>
+              <div class="mock-pitch-box">
+                <div class="mock-pitch-label">Auto-Generated Cold Outreach Pitch (Pro)</div>
+                <div id="mock-pitch-text">Subject: Quick site audit for brightsmile-dental.example.com (scored 61/100 — 3 quick wins)
+
+Hi team, I ran a quick technical &amp; SEO audit and spotted 3 high-impact fixes...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="section section-alt" id="features">
+    <div class="container">
+      <div class="section-eyebrow reveal">Built to Win Clients</div>
+      <h2 class="section-title reveal">Everything Agencies &amp; Freelancers Need to Close Deals</h2>
+      <p class="section-sub reveal">Turn any prospect tab into a polished diagnostic report and personalized pitch without $99/month enterprise SEO bloat.</p>
+
+      <div class="grid-3">
+        <article class="card reveal" style="--reveal-delay: 0ms">
+          <div class="card-head">
+            <span class="icon-box" aria-hidden="true">
+              <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+            </span>
+            <span class="step-badge">01</span>
+          </div>
+          <h3>18-Point Live Site Audit</h3>
+          <p>Scores SEO tags, heading structure, canonicals, JSON-LD schema, TTFB speed, render-blocking scripts, mobile viewport, alt attributes, HTTPS, and Open Graph in 1 click.</p>
+        </article>
+
+        <article class="card reveal" style="--reveal-delay: 90ms">
+          <div class="card-head">
+            <span class="icon-box" aria-hidden="true">
+              <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>
+            </span>
+            <span class="step-badge">02</span>
+          </div>
+          <h3>White-Label Client Reports</h3>
+          <p>Stamp your own agency name, email, and "Book a Fix Call" button onto downloadable Client HTML reports or 1-click Live Share Links — zero AuditSnap branding on Pro.</p>
+        </article>
+
+        <article class="card reveal" style="--reveal-delay: 180ms">
+          <div class="card-head">
+            <span class="icon-box" aria-hidden="true">
+              <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
+            </span>
+            <span class="step-badge">03</span>
+          </div>
+          <h3>Auto Cold Email Pitch Writer</h3>
+          <p>Automatically writes a high-converting outreach email citing the prospect's exact domain, audit score, and top 3 urgent fixes so you close retainer deals faster.</p>
+        </article>
+      </div>
+
+      <div class="compare-box reveal">
+        <div class="compare-item">
+          <span class="icon-wrap" aria-hidden="true">
+            <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 18V6" /></svg>
+          </span>
+          <div>
+            <strong>1 Closed Client Pays for 10 Licenses</strong>
+            <span>At $19/mo or $59 lifetime, a single website fix retainer pays back AuditSnap 20x over.</span>
+          </div>
+        </div>
+        <div class="compare-item">
+          <span class="icon-wrap" aria-hidden="true">
+            <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" /></svg>
+          </span>
+          <div>
+            <strong>Works Behind Logins &amp; on Localhost</strong>
+            <span>Runs directly in your active Chrome tab using <code>activeTab</code> — audits staging, Shopify admins, and client sites.</span>
+          </div>
+        </div>
+        <div class="compare-item">
+          <span class="icon-wrap" aria-hidden="true">
+            <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
+          </span>
+          <div>
+            <strong>Printable &amp; Shareable Reports</strong>
+            <span>Send a Live Share Report link or download clean HTML / PDF reports clients understand without jargon.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="vs-wrap reveal" id="compare">
+        <table class="vs-table">
+          <thead>
+            <tr>
+              <th>Feature</th>
+              <th class="col-auditsnap">AuditSnap Pro</th>
+              <th>Enterprise SEO Suites</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Pricing</td>
+              <td class="col-auditsnap">$19/mo or $59 Lifetime</td>
+              <td class="col-other">$59 – $139+/mo recurring seats</td>
+            </tr>
+            <tr>
+              <td>White-Label Agency Brand &amp; CTA</td>
+              <td class="col-auditsnap">Included on Pro ($0 extra)</td>
+              <td class="col-other">Locked behind $199+ agency tiers</td>
+            </tr>
+            <tr>
+              <td>Auto Cold Outreach Email Pitch</td>
+              <td class="col-auditsnap">Included — 1-click copy</td>
+              <td class="col-other">Not included</td>
+            </tr>
+            <tr>
+              <td>Audits <code>localhost</code> &amp; password-protected staging</td>
+              <td class="col-auditsnap">Yes (activeTab Chrome scanner)</td>
+              <td class="col-other">Blocked by public crawler limits</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pricing">
+    <div class="container">
+      <div class="section-eyebrow reveal">Pricing</div>
+      <h2 class="section-title reveal">Simple Agency &amp; Freelancer Licensing</h2>
+      <p class="section-sub reveal">Try 1 audit every day for free. Unlock unlimited prospect audits, white-label reports, and client pitch copy via Lemon Squeezy.</p>
+
+      <div class="billing-switch-wrap reveal">
+        <div class="billing-switch" role="group" aria-label="Pro billing option">
+          <button type="button" class="billing-btn is-active" id="bill-monthly" aria-pressed="true">Monthly</button>
+          <button type="button" class="billing-btn" id="bill-lifetime" aria-pressed="false">
+            Lifetime <span class="save-chip">One-Time</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pricing-grid">
+        <div class="price-card reveal" style="--reveal-delay: 0ms">
+          <h3>Free Starter</h3>
+          <p class="price-desc">Test AuditSnap on one website every day</p>
+          <div class="price">$0 <span>forever</span></div>
+          <ul class="list">
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>1 website audit per day across all sites</span>
+            </li>
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Full 18-point SEO, speed &amp; accessibility score</span>
+            </li>
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Download Client HTML (with AuditSnap footer)</span>
+            </li>
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Copy clean Markdown checklist</span>
+            </li>
+          </ul>
+          <a class="btn btn-outline" href="#features">Included in Extension</a>
+        </div>
+
+        <div class="price-card featured reveal" style="--reveal-delay: 100ms">
+          <span class="popular-badge">Best ROI</span>
+          <h3>AuditSnap Pro</h3>
+          <p class="price-desc">Built for freelancers &amp; agencies pitching clients daily</p>
+          <div class="price" id="pro-price-display">$19 <span>/ month (or $59 lifetime)</span></div>
+          <ul class="list">
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Unlimited audits per day across all websites</span>
+            </li>
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>White-Label Client HTML (custom agency name &amp; CTA)</span>
+            </li>
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Personalized Cold Outreach Pitch generator</span>
+            </li>
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>1-click Live Share Report links with PDF print view</span>
+            </li>
+          </ul>
+          <!-- Replace href below with your real Lemon Squeezy checkout URL -->
+          <a class="btn btn-primary" href="https://app.lemonsqueezy.com" target="_blank" rel="noreferrer">Buy License Key</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="faq">
+    <div class="container">
+      <div class="section-eyebrow reveal">FAQ</div>
+      <h2 class="section-title reveal">Common Questions</h2>
+      <p class="section-sub reveal">Everything you need to know before auditing your next client.</p>
+      <div class="faq-list">
+        <details class="faq-item reveal" open>
+          <summary>
+            <span>How does the 1 audit per day free plan work?</span>
+            <svg class="icon faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <p>You can run <strong>1 full website audit every day</strong> for free and download the Client HTML or Markdown summary. Upgrading to <strong>AuditSnap Pro</strong> unlocks unlimited daily audits, white-label branding, outreach pitches, and Live Share links.</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>
+            <span>Do my prospects need an account or extension to view the audit?</span>
+            <svg class="icon faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <p>No. Send them either the downloaded standalone <strong>Client HTML Report</strong> (which also prints cleanly to PDF) or your Pro <strong>Live Share Link</strong> — zero login required.</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>
+            <span>How do I activate AuditSnap Pro?</span>
+            <svg class="icon faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <p>After purchasing through Lemon Squeezy, paste your license key inside the AuditSnap popup under <strong>Agency &amp; Pro &rarr; Activate</strong> to unlock unlimited audits immediately.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="cta-band reveal">
+        <h2>Turn Every Website Visit Into a Pitch Opportunity</h2>
+        <p>Start free with 1 audit per day or unlock unlimited white-label audits and outreach pitches for $19/mo.</p>
+        <a class="btn btn-primary" href="#pricing">Get AuditSnap Pro</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>&copy; 2026 AuditSnap. All rights reserved.</div>
+      <div class="footer-links">
+        <a href="products.html">All Products</a>
+        <a href="index.html">PinSnap</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Refunds</a>
+        <a href="mailto:info.hpdeveloper@gmail.com">Support</a>
+      </div>
+    </div>
+  </footer>
+  <script src="auditsnap-nav.js"></script>
+</body>
+</html>
