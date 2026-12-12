@@ -91,6 +91,12 @@
     });
   }
 
+  if (['127.0.0.1', 'localhost'].includes(window.location.hostname) && window.location.port === '4174') {
+    document.querySelectorAll('a[href^="website-monitoring/"]').forEach((a) => {
+      a.href = 'http://127.0.0.1:4173/#/';
+    });
+  }
+
   // =========================================================
   // Premium Motion, Spotlight, Card Sheen & Mouse/Touch FX
   // =========================================================

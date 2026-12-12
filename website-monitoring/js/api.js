@@ -1,0 +1,1167 @@
+import { runLocalScanSimulation, normalizeUrl, extractDomainName, computeNextScanAt, getSuggestedAutoFix } from './scanner.js';
+
+/**
+ * Backend-ready API client for SitePulse Website Monitoring.
+ * - Default mode: 'local' (stores auth, sites, scans, issues in localStorage).
+ * - Future backend mode: 'remote' (calls REST endpoints at config.baseUrl).
+ */
+
+const KEYS = {
+  USERS: 'sitepulse_users_v1',
+  SESSION: 'sitepulse_session_v1',
+  DATA: 'sitepulse_data_v1',
+  BACKEND_CFG: 'sitepulse_backend_cfg_v1'
+};
+
+export const PLAN_RULES = {
+  Demo: { level: -1, maxSites: 3, label: 'Demo (Preview Only)' },
+  Starter: { level: 0, maxSites: 3, label: 'Starter (Free)' },
+  Pro: { level: 1, maxSites: 25, label: 'Pro Plan' },
+  Agency: { level: 2, maxSites: Infinity, label: 'Agency Plan' }
+};
+
+export const PLAN_PRICING = {
+  Starter: { monthly: 0, annual: 0, annualTotal: 0 },
+  Pro: { monthly: 29, annual: 23, annualTotal: 276 },
+  Agency: { monthly: 79, annual: 63, annualTotal: 756 }
+};
+
+export function canAccessTier(userPlan, requiredTier) {
+  const tierLevel = { free: 0, pro: 1, agency: 2 }[requiredTier] ?? 0;
+  const userLevel = (PLAN_RULES[userPlan] || PLAN_RULES.Starter).level;
+  return userLevel >= tierLevel;
+}
+
+function luhnCheck(digits) {
+  let sum = 0;
+  let shouldDouble = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let d = Number(digits[i]);
+    if (shouldDouble) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+    shouldDouble = !shouldDouble;
+  }
+  return sum % 10 === 0;
+}
+
+function detectCardBrand(digits) {
+  if (/^4/.test(digits)) return 'Visa';
+  if (/^(5[1-5]|2[2-7])/.test(digits)) return 'Mastercard';
+  if (/^3[47]/.test(digits)) return 'Amex';
+  if (/^6(?:011|5)/.test(digits)) return 'Discover';
+  return 'Card';
+}
+
+export function validatePaymentDetails({ holderName, cardNumber, expiry, cvc } = {}) {
+  const cleanHolder = String(holderName || '').trim();
+  if (cleanHolder.length < 2) {
+    throw new Error('Payment required: enter the cardholder full name.');
+  }
+
+  const digits = String(cardNumber || '').replace(/[\s-]+/g, '');
+  if (!/^\d{13,19}$/.test(digits) || /^(\d)\1+$/.test(digits) || !luhnCheck(digits)) {
+    throw new Error('Payment declined: enter a valid credit or debit card number.');
+  }
+
+  const expMatch = String(expiry || '').trim().match(/^(0[1-9]|1[0-2])\s*\/\s*(\d{2}|\d{4})$/);
+  if (!expMatch) {
+    throw new Error('Payment declined: enter card expiry in MM/YY format.');
+  }
+  const expMonth = Number(expMatch[1]);
+  const rawYear = Number(expMatch[2]);
+  const expYear = expMatch[2].length === 2 ? 2000 + rawYear : rawYear;
+  const now = new Date();
+  const curYear = now.getFullYear();
+  const curMonth = now.getMonth() + 1;
+  if (expYear < curYear || (expYear === curYear && expMonth < curMonth)) {
+    throw new Error('Payment declined: card is expired.');
+  }
+
+  const cleanCvc = String(cvc || '').trim();
+  if (!/^\d{3,4}$/.test(cleanCvc)) {
+    throw new Error('Payment declined: enter a valid 3 or 4 digit CVC.');
+  }
+
+  return {
+    holderName: cleanHolder,
+    digits,
+    last4: digits.slice(-4),
+    brand: detectCardBrand(digits),
+    expMonth,
+    expYear
+  };
+}
+
+export const INTEGRATION_PROVIDERS = [
+  { id: 'slack', name: 'Slack', category: 'alerts', tier: 'free', tierLabel: 'Free', short: 'S', desc: 'Normal alert notifications when scans detect or solve issues.', fields: [{ key: 'channel', label: 'Slack Channel', placeholder: '#site-monitoring' }, { key: 'webhookUrl', label: 'Incoming Webhook URL', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
+  { id: 'webhook', name: 'Custom Webhook', category: 'alerts', tier: 'free', tierLabel: 'Free', short: 'WH', desc: 'Normal JSON webhook alerts to any endpoint you configure.', fields: [{ key: 'webhookUrl', label: 'Endpoint URL', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
+  { id: 'github', name: 'GitHub Issues', category: 'dev', tier: 'pro', tierLabel: 'Pro', short: 'GH', desc: 'Open developer-ready issues with selectors and auto-solve diffs.', fields: [{ key: 'repo', label: 'Repository (owner/repo)', placeholder: 'acme/website' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
+  { id: 'linear', name: 'Linear', category: 'dev', tier: 'pro', tierLabel: 'Pro', short: 'L', desc: 'Create clean markdown bug issues & failed check traces.', fields: [{ key: 'teamId', label: 'Team Key / ID', placeholder: 'ENG' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
+  { id: 'notion', name: 'Notion', category: 'alerts', tier: 'pro', tierLabel: 'Pro', short: 'N', desc: 'Sync daily scan summaries and issue logs into a Notion database.', fields: [{ key: 'databaseId', label: 'Database ID', placeholder: 'a1b2c3d4e5f6...' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
+  { id: 'trello', name: 'Trello', category: 'pm', tier: 'pro', tierLabel: 'Pro', short: 'T', desc: 'Send broken-link & accessibility cards straight to Trello lists.', fields: [{ key: 'listId', label: 'Board List ID', placeholder: '65a1f2b3c4d5...' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
+  { id: 'jira', name: 'Jira', category: 'dev', tier: 'agency', tierLabel: 'Agency', short: 'J', desc: '2-way ticket sync with CSS selectors, severity & scan reports.', fields: [{ key: 'domain', label: 'Jira Domain', placeholder: 'yourteam.atlassian.net' }, { key: 'projectKey', label: 'Project Key', placeholder: 'WEB' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
+  { id: 'clickup', name: 'ClickUp', category: 'pm', tier: 'agency', tierLabel: 'Agency', short: 'C', desc: 'Route Website Monitoring issues directly to ClickUp client lists.', fields: [{ key: 'listId', label: 'List ID', placeholder: '901204451' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
+  { id: 'asana', name: 'Asana', category: 'pm', tier: 'agency', tierLabel: 'Agency', short: 'A', desc: 'Assign Design, Dev & Content issues straight to agency boards.', fields: [{ key: 'projectId', label: 'Project GID', placeholder: '1204882910' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] }
+];
+
+function readJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(key, value) {
+  localStorage.setItem(key, JSON.stringify(value));
+}
+
+async function hashPassword(password) {
+  if (window.crypto && window.crypto.subtle) {
+    const enc = new TextEncoder().encode('sitepulse_salt:' + password);
+    const buf = await window.crypto.subtle.digest('SHA-256', enc);
+    return Array.from(new Uint8Array(buf))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  // Safe deterministic fallback if crypto.subtle is unavailable on file://
+  let h = 0x811c9dc5;
+  const s = 'sitepulse_salt:' + password;
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return 'fb_' + (h >>> 0).toString(16);
+}
+
+function defaultBackendConfig() {
+  return {
+    mode: 'local', // 'local' | 'remote'
+    baseUrl: 'http://localhost:8000/api'
+  };
+}
+
+export function getBackendConfig() {
+  return { ...defaultBackendConfig(), ...readJson(KEYS.BACKEND_CFG, {}) };
+}
+
+export function saveBackendConfig(cfg) {
+  const next = {
+    mode: cfg.mode === 'remote' ? 'remote' : 'local',
+    baseUrl: String(cfg.baseUrl || '').trim().replace(/\/+$/, '') || 'http://localhost:8000/api'
+  };
+  writeJson(KEYS.BACKEND_CFG, next);
+  return next;
+}
+
+async function ensureSeedData() {
+  const users = readJson(KEYS.USERS, []);
+  const existingIdx = users.findIndex((u) => u.email === 'demo@sitepulse.io');
+  if (existingIdx === -1) {
+    const demoHash = await hashPassword('DemoPass123!');
+    const demoUser = {
+      id: 'usr_demo_1',
+      name: 'Demo Preview',
+      email: 'demo@sitepulse.io',
+      passwordHash: demoHash,
+      plan: 'Demo',
+      isDemo: true,
+      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 12).toISOString()
+    };
+    users.push(demoUser);
+    writeJson(KEYS.USERS, users);
+    seedUserWorkspace(demoUser.id);
+  } else {
+    users[existingIdx].plan = 'Demo';
+    users[existingIdx].isDemo = true;
+    writeJson(KEYS.USERS, users);
+    seedUserWorkspace(users[existingIdx].id);
+  }
+
+  const seedAccounts = [
+    { id: 'usr_agency_1', name: 'Agency Admin', email: 'agency@sitepulse.io', pass: 'AgencyPass123!' },
+    { id: 'usr_owner_1', name: 'Site Owner', email: 'admin@pinsnap.io', pass: 'OwnerPass#2026' }
+  ];
+  for (const acc of seedAccounts) {
+    const idx = users.findIndex((u) => u.email === acc.email);
+    if (idx === -1) {
+      const h = await hashPassword(acc.pass);
+      users.push({
+        id: acc.id,
+        name: acc.name,
+        email: acc.email,
+        passwordHash: h,
+        plan: 'Agency',
+        isDemo: false,
+        createdAt: new Date().toISOString()
+      });
+      writeJson(KEYS.USERS, users);
+      const db = readJson(KEYS.DATA, {});
+      if (!db[acc.id]) {
+        db[acc.id] = { sites: [], scans: [], issues: [], integrations: [], integrationLogs: [] };
+        writeJson(KEYS.DATA, db);
+      }
+    }
+  }
+}
+
+function seedUserWorkspace(userId) {
+  const db = readJson(KEYS.DATA, {});
+  if (db[userId]) return;
+
+  const now = Date.now();
+  const h = (hrs) => new Date(now - hrs * 3600 * 1000).toISOString();
+
+  db[userId] = {
+    sites: [
+      {
+        id: 'site_1',
+        name: 'YourStorefront',
+        url: 'https://yourstore.com',
+        mode: 'automatic',
+        schedule: 'Daily',
+        autoSolve: true,
+        nextScanAt: computeNextScanAt('Daily', now - 23 * 3600 * 1000),
+        checks: ['accessibility', 'links', 'content', 'performance'],
+        active: true,
+        healthScore: 85,
+        uptime: 99.94,
+        lastResponseMs: 214,
+        lastScanAt: h(1),
+        createdAt: h(240)
+      },
+      {
+        id: 'site_2',
+        name: 'Marketing Blog',
+        url: 'https://blog.yourstore.com',
+        mode: 'automatic',
+        schedule: 'Daily',
+        autoSolve: true,
+        nextScanAt: computeNextScanAt('Daily', now - 18 * 3600 * 1000),
+        checks: ['links', 'content', 'accessibility'],
+        active: true,
+        healthScore: 94,
+        uptime: 99.99,
+        lastResponseMs: 162,
+        lastScanAt: h(5),
+        createdAt: h(190)
+      },
+      {
+        id: 'site_3',
+        name: 'Checkout Portal',
+        url: 'https://pay.yourstore.com',
+        mode: 'manual',
+        schedule: 'Daily',
+        autoSolve: false,
+        nextScanAt: null,
+        checks: ['links', 'performance', 'accessibility'],
+        active: true,
+        healthScore: 98,
+        uptime: 100,
+        lastResponseMs: 145,
+        lastScanAt: h(18),
+        createdAt: h(120)
+      }
+    ],
+    scans: [
+      {
+        id: 'scan_seed_1',
+        siteId: 'site_1',
+        siteName: 'YourStorefront',
+        siteUrl: 'https://yourstore.com',
+        trigger: 'automatic',
+        mode: 'automatic',
+        status: 'issues_found',
+        httpStatus: 200,
+        sslValid: true,
+        pagesScanned: 18,
+        responseMs: 214,
+        healthScore: 85,
+        issuesFound: 3,
+        autoSolvedCount: 0,
+        criticalCount: 1,
+        createdAt: h(1)
+      },
+      {
+        id: 'scan_seed_2',
+        siteId: 'site_2',
+        siteName: 'Marketing Blog',
+        siteUrl: 'https://blog.yourstore.com',
+        trigger: 'automatic',
+        mode: 'automatic',
+        status: 'issues_found',
+        httpStatus: 200,
+        sslValid: true,
+        pagesScanned: 14,
+        responseMs: 162,
+        healthScore: 94,
+        issuesFound: 1,
+        autoSolvedCount: 0,
+        criticalCount: 0,
+        createdAt: h(5)
+      },
+      {
+        id: 'scan_seed_3',
+        siteId: 'site_3',
+        siteName: 'Checkout Portal',
+        siteUrl: 'https://pay.yourstore.com',
+        trigger: 'manual',
+        mode: 'manual',
+        status: 'passed',
+        httpStatus: 200,
+        sslValid: true,
+        pagesScanned: 9,
+        responseMs: 145,
+        healthScore: 98,
+        issuesFound: 0,
+        autoSolvedCount: 0,
+        criticalCount: 0,
+        createdAt: h(18)
+      }
+    ],
+    issues: [
+      {
+        id: 'iss_seed_1',
+        siteId: 'site_1',
+        siteName: 'YourStorefront',
+        siteUrl: 'https://yourstore.com',
+        scanId: 'scan_seed_1',
+        pageUrl: 'https://yourstore.com/',
+        category: 'Accessibility',
+        severity: 'critical',
+        title: 'Low contrast text on hero CTA button',
+        description: 'Measured contrast ratio 3.1:1 fails WCAG AA 4.5:1 requirement.',
+        selector: 'section.hero a.cta-secondary',
+        recommendation: 'Darken text color to #0F172A for clear readability.',
+        assignee: 'Design',
+        status: 'open',
+        detectedAt: h(1)
+      },
+      {
+        id: 'iss_seed_2',
+        siteId: 'site_1',
+        siteName: 'YourStorefront',
+        siteUrl: 'https://yourstore.com',
+        scanId: 'scan_seed_1',
+        pageUrl: 'https://yourstore.com/catalog',
+        category: 'Broken Links',
+        severity: 'critical',
+        title: 'Broken product link returns HTTP 404',
+        description: 'Card button links to /collections/winter-sale which returned 404.',
+        selector: '.catalog-grid a[href="/collections/winter-sale"]',
+        recommendation: 'Update URL to /collections/seasonal or add a 301 redirect.',
+        assignee: 'Dev',
+        status: 'in_progress',
+        detectedAt: h(1)
+      },
+      {
+        id: 'iss_seed_3',
+        siteId: 'site_1',
+        siteName: 'YourStorefront',
+        siteUrl: 'https://yourstore.com',
+        scanId: 'scan_seed_1',
+        pageUrl: 'https://yourstore.com/pricing',
+        category: 'Accessibility',
+        severity: 'warning',
+        title: 'Missing alt text on feature image',
+        description: 'Image element lacks alt text for screen readers.',
+        selector: '.feature-banner img.preview',
+        recommendation: 'Add descriptive alt="Automated scan report preview".',
+        assignee: 'Content',
+        status: 'open',
+        detectedAt: h(1)
+      },
+      {
+        id: 'iss_seed_4',
+        siteId: 'site_2',
+        siteName: 'Marketing Blog',
+        siteUrl: 'https://blog.yourstore.com',
+        scanId: 'scan_seed_2',
+        pageUrl: 'https://blog.yourstore.com/launch',
+        category: 'Content & SEO',
+        severity: 'warning',
+        title: 'Meta description exceeds 165 characters',
+        description: 'Search engines may truncate the summary snippet on SERPs.',
+        selector: 'head > meta[name="description"]',
+        recommendation: 'Trim description to 140–155 characters with primary keyword upfront.',
+        assignee: 'Content',
+        status: 'open',
+        detectedAt: h(5)
+      }
+    ],
+    integrations: [
+      {
+        provider: 'slack',
+        enabled: true,
+        autoSync: true,
+        config: {
+          channel: '#site-monitoring',
+          webhookUrl: 'http://127.0.0.1:4174/api/webhooks/sink'
+        },
+        connectedAt: h(72),
+        lastTestedAt: h(1)
+      }
+    ],
+    integrationLogs: [
+      {
+        id: 'ilog_seed_1',
+        provider: 'slack',
+        event: 'scan.completed',
+        summary: 'YourStorefront: 3 issues detected (Health 85%) -> #site-monitoring',
+        status: 'delivered',
+        createdAt: h(1)
+      }
+    ],
+    invoices: []
+  };
+
+  writeJson(KEYS.DATA, db);
+}
+
+function getCurrentSession() {
+  return readJson(KEYS.SESSION, null);
+}
+
+function assertWritableSession() {
+  const s = getCurrentSession();
+  if (!s) throw new Error('Please log in first.');
+  if (s.user && (s.user.isDemo || s.user.email === 'demo@sitepulse.io' || s.user.plan === 'Demo')) {
+    throw new Error('DEMO_READ_ONLY: Demo dashboard is preview-only. Create a free account to use live features.');
+  }
+  return s;
+}
+
+function getUserBucket(userId) {
+  const db = readJson(KEYS.DATA, {});
+  if (!db[userId]) {
+    db[userId] = { sites: [], scans: [], issues: [], integrations: [], integrationLogs: [], invoices: [] };
+    writeJson(KEYS.DATA, db);
+  }
+  const bucket = db[userId];
+  let mutated = false;
+  if (!Array.isArray(bucket.integrations)) {
+    bucket.integrations = userId === 'usr_demo_1'
+      ? [{ provider: 'slack', enabled: true, autoSync: true, config: { channel: '#site-monitoring', webhookUrl: 'http://127.0.0.1:4174/api/webhooks/sink' }, connectedAt: new Date().toISOString(), lastTestedAt: new Date().toISOString() }]
+      : [];
+    mutated = true;
+  }
+  if (!Array.isArray(bucket.integrationLogs)) {
+    bucket.integrationLogs = [];
+    mutated = true;
+  }
+  if (!Array.isArray(bucket.invoices)) {
+    bucket.invoices = [];
+    mutated = true;
+  }
+  for (const s of bucket.sites || []) {
+    if (!s.mode) {
+      s.mode = 'automatic';
+      mutated = true;
+    }
+    if (typeof s.autoSolve !== 'boolean') {
+      s.autoSolve = s.mode === 'automatic';
+      mutated = true;
+    }
+    if (s.mode === 'automatic' && !s.nextScanAt) {
+      s.nextScanAt = computeNextScanAt(s.schedule || 'Daily');
+      mutated = true;
+    }
+  }
+  if (mutated) writeJson(KEYS.DATA, db);
+  return { db, bucket };
+}
+
+async function remoteRequest(path, options = {}) {
+  const cfg = getBackendConfig();
+  const session = getCurrentSession();
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(options.headers || {})
+  };
+  if (session && session.token) {
+    headers.Authorization = `Bearer ${session.token}`;
+  }
+  const res = await fetch(`${cfg.baseUrl}${path}`, { ...options, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.message || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
+export const api = {
+  auth: {
+    async signup({ name, email, password }) {
+      const cfg = getBackendConfig();
+      if (cfg.mode === 'remote') {
+        const data = await remoteRequest('/auth/signup', {
+          method: 'POST',
+          body: JSON.stringify({ name, email, password })
+        });
+        writeJson(KEYS.SESSION, { user: data.user, token: data.token });
+        return data.user;
+      }
+
+      await ensureSeedData();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const cleanName = String(name || '').trim();
+      if (!cleanName) throw new Error('Full name is required.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error('Please enter a valid email address.');
+      if (String(password || '').length < 8) throw new Error('Password must be at least 8 characters.');
+
+      const users = readJson(KEYS.USERS, []);
+      if (users.some((u) => u.email === cleanEmail)) {
+        throw new Error('An account with this email already exists. Please log in instead.');
+      }
+
+      const passwordHash = await hashPassword(password);
+      const user = {
+        id: 'usr_' + Date.now(),
+        name: cleanName,
+        email: cleanEmail,
+        passwordHash,
+        plan: 'Starter',
+        createdAt: new Date().toISOString()
+      };
+      users.push(user);
+      writeJson(KEYS.USERS, users);
+
+      // Initialize clean workspace for new user
+      const db = readJson(KEYS.DATA, {});
+      db[user.id] = { sites: [], scans: [], issues: [], integrations: [], integrationLogs: [], invoices: [] };
+      writeJson(KEYS.DATA, db);
+
+      const safeUser = { id: user.id, name: user.name, email: user.email, plan: user.plan, isDemo: false, createdAt: user.createdAt };
+      writeJson(KEYS.SESSION, { user: safeUser, token: 'local_' + user.id });
+      return safeUser;
+    },
+
+    async login({ email, password }) {
+      const cfg = getBackendConfig();
+      if (cfg.mode === 'remote') {
+        const data = await remoteRequest('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ email, password })
+        });
+        writeJson(KEYS.SESSION, { user: data.user, token: data.token });
+        return data.user;
+      }
+
+      await ensureSeedData();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const users = readJson(KEYS.USERS, []);
+      const found = users.find((u) => u.email === cleanEmail);
+      if (!found) throw new Error('Invalid email or password.');
+
+      const passwordHash = await hashPassword(password);
+      if (found.passwordHash !== passwordHash) {
+        throw new Error('Invalid email or password.');
+      }
+
+      const isDemo = Boolean(found.isDemo || found.email === 'demo@sitepulse.io');
+      const safeUser = {
+        id: found.id,
+        name: found.name,
+        email: found.email,
+        plan: isDemo ? 'Demo' : (found.plan || 'Starter'),
+        isDemo,
+        createdAt: found.createdAt
+      };
+      writeJson(KEYS.SESSION, { user: safeUser, token: 'local_' + found.id });
+      return safeUser;
+    },
+
+    async loginDemo() {
+      await ensureSeedData();
+      return api.auth.login({ email: 'demo@sitepulse.io', password: 'DemoPass123!' });
+    },
+
+    async logout() {
+      localStorage.removeItem(KEYS.SESSION);
+    },
+
+    getSessionUser() {
+      const s = getCurrentSession();
+      if (!s || !s.user) return null;
+      const isDemo = Boolean(s.user.isDemo || s.user.email === 'demo@sitepulse.io' || s.user.plan === 'Demo');
+      return { ...s.user, isDemo, plan: isDemo ? 'Demo' : (s.user.plan || 'Starter') };
+    },
+
+    async updateProfile({ name }) {
+      const s = assertWritableSession();
+      const cfg = getBackendConfig();
+      if (cfg.mode === 'remote') {
+        const data = await remoteRequest('/auth/me', {
+          method: 'PATCH',
+          body: JSON.stringify({ name })
+        });
+        writeJson(KEYS.SESSION, { ...s, user: data.user });
+        return data.user;
+      }
+
+      const cleanName = String(name || '').trim();
+      if (!cleanName) throw new Error('Name cannot be empty.');
+      const users = readJson(KEYS.USERS, []);
+      const idx = users.findIndex((u) => u.id === s.user.id);
+      if (idx !== -1) {
+        users[idx].name = cleanName;
+        writeJson(KEYS.USERS, users);
+      }
+      const nextUser = { ...s.user, name: cleanName };
+      writeJson(KEYS.SESSION, { ...s, user: nextUser });
+      return nextUser;
+    }
+  },
+
+  sites: {
+    async list() {
+      const s = getCurrentSession();
+      if (!s) return [];
+      if (getBackendConfig().mode === 'remote') return remoteRequest('/sites');
+      return getUserBucket(s.user.id).bucket.sites;
+    },
+
+    async create({ name, url, schedule, mode, autoSolve, checks }) {
+      const s = assertWritableSession();
+      const normalized = normalizeUrl(url);
+      if (!normalized) throw new Error('Enter a valid website URL (e.g., https://example.com).');
+
+      const siteMode = mode === 'manual' ? 'manual' : 'automatic';
+      const siteSchedule = schedule || 'Daily';
+      const siteAutoSolve = typeof autoSolve === 'boolean' ? autoSolve : siteMode === 'automatic';
+
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest('/sites', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: name || extractDomainName(normalized),
+            url: normalized,
+            mode: siteMode,
+            schedule: siteSchedule,
+            autoSolve: siteAutoSolve,
+            checks
+          })
+        });
+      }
+
+      const { db, bucket } = getUserBucket(s.user.id);
+      const planRule = PLAN_RULES[s.user.plan] || PLAN_RULES.Starter;
+      if (bucket.sites.length >= planRule.maxSites) {
+        throw new Error(`PLAN_LIMIT:${s.user.plan} plan allows up to ${planRule.maxSites} websites. Complete payment checkout for Pro or Agency to add more.`);
+      }
+      if (['Hourly', 'Every 15m'].includes(siteSchedule) && !canAccessTier(s.user.plan, 'pro')) {
+        throw new Error('UPGRADE_REQUIRED:Hourly & 15-minute scans require the Pro or Agency Plan. Please pay and upgrade first.');
+      }
+      const site = {
+        id: 'site_' + Date.now(),
+        name: String(name || '').trim() || extractDomainName(normalized),
+        url: normalized,
+        mode: siteMode,
+        schedule: siteSchedule,
+        autoSolve: siteAutoSolve,
+        nextScanAt: siteMode === 'automatic' ? computeNextScanAt(siteSchedule) : null,
+        checks: Array.isArray(checks) && checks.length ? checks : ['accessibility', 'links', 'content', 'performance'],
+        active: true,
+        healthScore: null,
+        uptime: 100,
+        lastResponseMs: null,
+        lastScanAt: null,
+        createdAt: new Date().toISOString()
+      };
+      bucket.sites.unshift(site);
+      writeJson(KEYS.DATA, db);
+      return site;
+    },
+
+    async updateSettings(siteId, patch) {
+      const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest(`/sites/${siteId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(patch)
+        });
+      }
+      const { db, bucket } = getUserBucket(s.user.id);
+      const site = bucket.sites.find((x) => x.id === siteId);
+      if (!site) throw new Error('Website not found.');
+      if (patch.schedule && ['Hourly', 'Every 15m'].includes(patch.schedule) && !canAccessTier(s.user.plan, 'pro')) {
+        throw new Error('UPGRADE_REQUIRED:Hourly & 15-minute scans require the Pro or Agency Plan. Please pay and upgrade first.');
+      }
+      if (patch.mode) site.mode = patch.mode === 'manual' ? 'manual' : 'automatic';
+      if (patch.schedule) site.schedule = patch.schedule;
+      if (typeof patch.autoSolve === 'boolean') site.autoSolve = patch.autoSolve;
+      site.nextScanAt = site.mode === 'automatic' ? computeNextScanAt(site.schedule || 'Daily') : null;
+      writeJson(KEYS.DATA, db);
+      return site;
+    },
+
+    async toggleActive(siteId) {
+      const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest(`/sites/${siteId}/toggle`, { method: 'PATCH' });
+      }
+      const { db, bucket } = getUserBucket(s.user.id);
+      const site = bucket.sites.find((x) => x.id === siteId);
+      if (!site) throw new Error('Website not found.');
+      site.active = !site.active;
+      writeJson(KEYS.DATA, db);
+      return site;
+    },
+
+    async remove(siteId) {
+      const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest(`/sites/${siteId}`, { method: 'DELETE' });
+      }
+      const { db, bucket } = getUserBucket(s.user.id);
+      bucket.sites = bucket.sites.filter((x) => x.id !== siteId);
+      bucket.scans = bucket.scans.filter((x) => x.siteId !== siteId);
+      bucket.issues = bucket.issues.filter((x) => x.siteId !== siteId);
+      writeJson(KEYS.DATA, db);
+    },
+
+    async runScan(siteId, onProgress, options = {}) {
+      const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest(`/sites/${siteId}/scan`, { method: 'POST', body: JSON.stringify(options) });
+      }
+
+      const { db, bucket } = getUserBucket(s.user.id);
+      const site = bucket.sites.find((x) => x.id === siteId);
+      if (!site) throw new Error('Website not found.');
+
+      const { scan, issues } = await runLocalScanSimulation(site, onProgress, options);
+      site.healthScore = scan.healthScore;
+      site.lastResponseMs = scan.responseMs;
+      site.lastScanAt = scan.createdAt;
+      if (site.mode === 'automatic') {
+        site.nextScanAt = computeNextScanAt(site.schedule || 'Daily');
+      }
+
+      // If autoSolve is active, also auto-solve existing open auto-fixable issues on this site
+      let extraSolved = 0;
+      if (site.mode === 'automatic' && site.autoSolve) {
+        const nowIso = new Date().toISOString();
+        for (const existing of bucket.issues) {
+          if (existing.siteId === site.id && existing.status !== 'resolved' && existing.autoFixable !== false) {
+            const fix = getSuggestedAutoFix(existing);
+            existing.status = 'resolved';
+            existing.autoSolved = true;
+            existing.resolvedBy = 'Auto-Solver';
+            existing.resolvedAt = nowIso;
+            existing.assignee = 'Auto-Solver';
+            existing.resolutionNote = fix.summary;
+            existing.fixDiff = fix.diff;
+            extraSolved += 1;
+          }
+        }
+        scan.backlogSolvedCount = extraSolved;
+      }
+
+      bucket.scans.unshift(scan);
+      bucket.issues = [...issues, ...bucket.issues];
+
+      // Auto-dispatch scan summary to connected integrations with autoSync enabled
+      for (const integ of bucket.integrations || []) {
+        if (integ.enabled && integ.autoSync) {
+          bucket.integrationLogs.unshift({
+            id: 'ilog_' + Date.now() + '_' + integ.provider,
+            provider: integ.provider,
+            event: scan.autoSolvedCount ? 'scan.auto_solved' : 'scan.completed',
+            summary: `${site.name}: ${scan.issuesFound} issues (${scan.autoSolvedCount || 0} auto-solved) · Health ${scan.healthScore}%`,
+            status: 'delivered',
+            createdAt: new Date().toISOString()
+          });
+        }
+      }
+      if (bucket.integrationLogs.length > 50) bucket.integrationLogs.length = 50;
+
+      writeJson(KEYS.DATA, db);
+      return { site, scan, issues, extraSolved };
+    },
+
+    async runAutomaticCycle({ forceAll = false, onProgress } = {}) {
+      const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest('/sites/auto-cycle', { method: 'POST', body: JSON.stringify({ forceAll }) });
+      }
+
+      const { bucket } = getUserBucket(s.user.id);
+      const nowMs = Date.now();
+      const targets = bucket.sites.filter((site) => {
+        if (!site.active || site.mode !== 'automatic') return false;
+        if (forceAll) return true;
+        return !site.nextScanAt || new Date(site.nextScanAt).getTime() <= nowMs;
+      });
+
+      let scannedCount = 0;
+      let autoSolvedCount = 0;
+      for (let i = 0; i < targets.length; i += 1) {
+        const site = targets[i];
+        const res = await api.sites.runScan(
+          site.id,
+          (st) => {
+            if (typeof onProgress === 'function') {
+              onProgress({
+                siteName: site.name,
+                index: i + 1,
+                total: targets.length,
+                pct: st.pct,
+                label: st.label
+              });
+            }
+          },
+          { trigger: 'automatic', autoSolve: site.autoSolve !== false, fast: true }
+        );
+        scannedCount += 1;
+        autoSolvedCount += (res.scan.autoSolvedCount || 0) + (res.extraSolved || 0);
+      }
+      return { scannedCount, autoSolvedCount };
+    }
+  },
+
+  scans: {
+    async list() {
+      const s = getCurrentSession();
+      if (!s) return [];
+      if (getBackendConfig().mode === 'remote') return remoteRequest('/scans');
+      return getUserBucket(s.user.id).bucket.scans;
+    }
+  },
+
+  issues: {
+    async list() {
+      const s = getCurrentSession();
+      if (!s) return [];
+      if (getBackendConfig().mode === 'remote') return remoteRequest('/issues');
+      return getUserBucket(s.user.id).bucket.issues;
+    },
+
+    async update(issueId, patch) {
+      const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest(`/issues/${issueId}`, {
+          method: 'PATCH',
+          body: JSON.stringify(patch)
+        });
+      }
+      const { db, bucket } = getUserBucket(s.user.id);
+      const issue = bucket.issues.find((x) => x.id === issueId);
+      if (!issue) throw new Error('Issue not found.');
+      Object.assign(issue, patch);
+      writeJson(KEYS.DATA, db);
+      return issue;
+    },
+
+    async autoSolve(issueId) {
+      const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest(`/issues/${issueId}/auto-solve`, { method: 'POST' });
+      }
+      const { db, bucket } = getUserBucket(s.user.id);
+      const issue = bucket.issues.find((x) => x.id === issueId);
+      if (!issue) throw new Error('Issue not found.');
+      const fix = getSuggestedAutoFix(issue);
+      issue.status = 'resolved';
+      issue.autoSolved = true;
+      issue.resolvedBy = 'Auto-Solver';
+      issue.resolvedAt = new Date().toISOString();
+      issue.assignee = 'Auto-Solver';
+      issue.resolutionNote = fix.summary;
+      issue.fixDiff = fix.diff;
+
+      // Recalculate site health score after solving
+      const site = bucket.sites.find((x) => x.id === issue.siteId);
+      if (site) {
+        const siteOpen = bucket.issues.filter((x) => x.siteId === site.id && x.status !== 'resolved');
+        const crit = siteOpen.filter((x) => x.severity === 'critical').length;
+        const warn = siteOpen.filter((x) => x.severity === 'warning').length;
+        site.healthScore = Math.max(58, Math.min(100, 99 - crit * 9 - warn * 4 - (siteOpen.length === 0 ? 0 : 1)));
+      }
+      writeJson(KEYS.DATA, db);
+      return issue;
+    },
+
+    async autoSolveAll() {
+      const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest('/issues/auto-solve-all', { method: 'POST' });
+      }
+      const { db, bucket } = getUserBucket(s.user.id);
+      const nowIso = new Date().toISOString();
+      let solvedCount = 0;
+      for (const issue of bucket.issues) {
+        if (issue.status !== 'resolved') {
+          const fix = getSuggestedAutoFix(issue);
+          issue.status = 'resolved';
+          issue.autoSolved = true;
+          issue.resolvedBy = 'Auto-Solver';
+          issue.resolvedAt = nowIso;
+          issue.assignee = 'Auto-Solver';
+          issue.resolutionNote = fix.summary;
+          issue.fixDiff = fix.diff;
+          solvedCount += 1;
+        }
+      }
+      for (const site of bucket.sites) {
+        if (typeof site.healthScore === 'number') site.healthScore = 99;
+      }
+      writeJson(KEYS.DATA, db);
+      return { solvedCount };
+    },
+
+    async remove(issueId) {
+      const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest(`/issues/${issueId}`, { method: 'DELETE' });
+      }
+      const { db, bucket } = getUserBucket(s.user.id);
+      bucket.issues = bucket.issues.filter((x) => x.id !== issueId);
+      writeJson(KEYS.DATA, db);
+    }
+  },
+
+  integrations: {
+    async list() {
+      const s = getCurrentSession();
+      if (!s) return { providers: INTEGRATION_PROVIDERS, connected: [], logs: [] };
+      if (getBackendConfig().mode === 'remote') return remoteRequest('/integrations');
+      const { bucket } = getUserBucket(s.user.id);
+      return {
+        providers: INTEGRATION_PROVIDERS,
+        connected: bucket.integrations || [],
+        logs: bucket.integrationLogs || []
+      };
+    },
+
+    async save(providerId, { config, autoSync = true }) {
+      const s = assertWritableSession();
+      const prov = INTEGRATION_PROVIDERS.find((p) => p.id === providerId);
+      if (!prov) throw new Error('Unknown integration provider.');
+      if (!canAccessTier(s.user.plan, prov.tier)) {
+        throw new Error(`UPGRADE_REQUIRED:${prov.tierLabel}: ${prov.name} requires the ${prov.tierLabel} Plan. Free accounts include Slack & Custom Webhook.`);
+      }
+
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest(`/integrations/${providerId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ config, autoSync })
+        });
+      }
+
+      const { db, bucket } = getUserBucket(s.user.id);
+      const cleanCfg = {};
+      for (const f of prov.fields) {
+        cleanCfg[f.key] = String((config && config[f.key]) || '').trim();
+      }
+      const hasAnyValue = Object.values(cleanCfg).some(Boolean);
+      if (!hasAnyValue) {
+        throw new Error(`Enter at least one configuration value for ${prov.name}.`);
+      }
+
+      const existingIdx = bucket.integrations.findIndex((i) => i.provider === providerId);
+      const record = {
+        provider: providerId,
+        enabled: true,
+        autoSync: Boolean(autoSync),
+        config: cleanCfg,
+        connectedAt: existingIdx !== -1 ? bucket.integrations[existingIdx].connectedAt : new Date().toISOString(),
+        lastTestedAt: existingIdx !== -1 ? bucket.integrations[existingIdx].lastTestedAt : null
+      };
+      if (existingIdx !== -1) bucket.integrations[existingIdx] = record;
+      else bucket.integrations.unshift(record);
+
+      bucket.integrationLogs.unshift({
+        id: 'ilog_' + Date.now(),
+        provider: providerId,
+        event: 'integration.connected',
+        summary: `${prov.name} connected (${autoSync ? 'Auto-Sync ON' : 'Manual Sync'})`,
+        status: 'delivered',
+        createdAt: new Date().toISOString()
+      });
+      writeJson(KEYS.DATA, db);
+      return record;
+    },
+
+    async disconnect(providerId) {
+      const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest(`/integrations/${providerId}`, { method: 'DELETE' });
+      }
+      const { db, bucket } = getUserBucket(s.user.id);
+      bucket.integrations = bucket.integrations.filter((i) => i.provider !== providerId);
+      bucket.integrationLogs.unshift({
+        id: 'ilog_' + Date.now(),
+        provider: providerId,
+        event: 'integration.disconnected',
+        summary: `Disconnected ${providerId}`,
+        status: 'delivered',
+        createdAt: new Date().toISOString()
+      });
+      writeJson(KEYS.DATA, db);
+    },
+
+    async test(providerId) {
+      const s = assertWritableSession();
+      const { db, bucket } = getUserBucket(s.user.id);
+      const integ = bucket.integrations.find((i) => i.provider === providerId);
+      if (!integ) throw new Error('Connect this integration first before testing.');
+
+      const payload = {
+        event: 'integration.test',
+        provider: providerId,
+        timestamp: new Date().toISOString(),
+        text: `[SitePulse] Test alert for ${providerId} integration`
+      };
+
+      let deliveryNote = 'Simulated local receipt (ready for backend)';
+      const webhookUrl = integ.config && integ.config.webhookUrl;
+      if (webhookUrl && /^https?:\/\//i.test(webhookUrl)) {
+        try {
+          const res = await fetch(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          deliveryNote = res.ok ? `HTTP ${res.status} delivered to webhook` : `Webhook responded HTTP ${res.status}`;
+        } catch {
+          deliveryNote = 'Recorded locally (remote endpoint unreachable/CORS)';
+        }
+      }
+
+      integ.lastTestedAt = new Date().toISOString();
+      bucket.integrationLogs.unshift({
+        id: 'ilog_' + Date.now(),
+        provider: providerId,
+        event: 'integration.test',
+        summary: `Test payload sent — ${deliveryNote}`,
+        status: 'delivered',
+        createdAt: new Date().toISOString()
+      });
+      writeJson(KEYS.DATA, db);
+      return { deliveryNote };
+    },
+
+    async dispatchIssue(providerId, issue) {
+      const s = assertWritableSession();
+      const { db, bucket } = getUserBucket(s.user.id);
+      const integ = bucket.integrations.find((i) => i.provider === providerId);
+      if (!integ) throw new Error(`Connect ${providerId} in Integrations first.`);
+
+      let deliveryNote = 'Queued in local receipt log';
+      const webhookUrl = integ.config && integ.config.webhookUrl;
+      if (webhookUrl && /^https?:\/\//i.test(webhookUrl)) {
+        try {
+          const res = await fetch(webhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              event: 'issue.dispatched',
+              provider: providerId,
+              issue: { id: issue.id, title: issue.title, severity: issue.severity, pageUrl: issue.pageUrl, selector: issue.selector }
+            })
+          });
+          deliveryNote = res.ok ? `Synced via HTTP ${res.status}` : `Synced (HTTP ${res.status})`;
+        } catch {
+          deliveryNote = 'Recorded locally (endpoint unreachable/CORS)';
+        }
+      }
+
+      bucket.integrationLogs.unshift({
+        id: 'ilog_' + Date.now(),
+        provider: providerId,
+        event: 'issue.dispatched',
+        summary: `Pushed "${issue.title}" (${issue.siteName}) — ${deliveryNote}`,
+        status: 'delivered',
+        createdAt: new Date().toISOString()
+      });
+      writeJson(KEYS.DATA, db);
+      return { deliveryNote };
+    }
+  },
+
+  billing: {
+    async listInvoices() {
+      const cfg = getBackendConfig();
+      if (cfg.mode === 'remote') {
+        return remoteRequest('/billing/invoices');
+      }
+      const s = getCurrentSession();
+      if (!s) return [];
+      const { bucket } = getUserBucket(s.user.id);
+      return bucket.invoices || [];
+    },
+
+    async checkout({ plan, cycle = 'monthly', payment }) {
+      const s = assertWritableSession();
+      if (!['Pro', 'Agency'].includes(plan)) {
+        throw new Error('Checkout applies only to paid Pro or Agency plans.');
+      }
+      const currentPlan = s.user.plan || 'Starter';
+      if ((PLAN_RULES[plan]?.level ?? 0) <= (PLAN_RULES[currentPlan]?.level ?? 0)) {
+        throw new Error(`Your account is already on ${currentPlan} Plan.`);
+      }
+      if (!['monthly', 'annual'].includes(cycle)) {
+        throw new Error('Invalid billing cycle.');
+      }
+
+      const verifiedCard = validatePaymentDetails(payment);
+      const cfg = getBackendConfig();
+      if (cfg.mode === 'remote') {
+        const data = await remoteRequest('/billing/checkout', {
+          method: 'POST',
+          body: JSON.stringify({
+            plan,
+            cycle,
+            payment: {
+              holderName: verifiedCard.holderName,
+              brand: verifiedCard.brand,
+              last4: verifiedCard.last4,
+              expMonth: verifiedCard.expMonth,
+              expYear: verifiedCard.expYear
+            }
+          })
+        });
+        if (!data || !data.invoice || data.invoice.status !== 'paid' || !data.user) {
+          throw new Error('Payment confirmation from billing server failed.');
+        }
+        writeJson(KEYS.SESSION, { ...s, user: data.user });
+        return data;
+      }
+
+      const pricing = PLAN_PRICING[plan];
+      const amount = cycle === 'annual' ? pricing.annualTotal : pricing.monthly;
+      const invoice = {
+        id: 'inv_' + Date.now(),
+        plan,
+        cycle,
+        amount,
+        currency: 'USD',
+        cardBrand: verifiedCard.brand,
+        last4: verifiedCard.last4,
+        holderName: verifiedCard.holderName,
+        status: 'paid',
+        paidAt: new Date().toISOString()
+      };
+
+      // Record paid invoice first before unlocking plan privileges
+      const { db, bucket } = getUserBucket(s.user.id);
+      bucket.invoices.unshift(invoice);
+      writeJson(KEYS.DATA, db);
+
+      const users = readJson(KEYS.USERS, []);
+      const idx = users.findIndex((u) => u.id === s.user.id);
+      if (idx !== -1) {
+        users[idx].plan = plan;
+        writeJson(KEYS.USERS, users);
+      }
+      const nextUser = { ...s.user, plan, isDemo: false };
+      writeJson(KEYS.SESSION, { ...s, user: nextUser });
+      return { user: nextUser, invoice };
+    }
+  }
+};
