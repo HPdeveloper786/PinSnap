@@ -115,6 +115,7 @@ function navigate(hash) {
   state.megaMenu = null;
   state.mobileMenuOpen = false;
   state.dashSidebarOpen = false;
+  state.dashSidebarOpen = false;
   if (window.location.hash !== hash) {
     window.location.hash = hash;
   } else {
@@ -155,6 +156,7 @@ async function handleRoute() {
   const params = new URLSearchParams(queryStr || '');
   state.megaMenu = null;
   state.mobileMenuOpen = false;
+  state.dashSidebarOpen = false;
   state.user = api.auth.getSessionUser();
   const requestedPlan = params.get('plan');
   if (routePath === '#/signup' && ['Pro', 'Agency'].includes(requestedPlan)) {
@@ -753,6 +755,7 @@ function renderDashboardShell(pageTitle, bodyHtml) {
 
   return `
     <div class="dash-shell">
+      ${state.dashSidebarOpen ? `<div class="dash-sidebar-backdrop" id="dash-sidebar-backdrop"></div>` : ''}
       <aside class="dash-sidebar ${state.dashSidebarOpen ? 'mobile-open' : ''}">
         <div>
           <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 6px;">
@@ -806,12 +809,12 @@ function renderDashboardShell(pageTitle, bodyHtml) {
 
       <div class="dash-main">
         <header class="dash-topbar">
-          <div style="display:flex;align-items:center;gap:12px;">
+          <div class="dash-topbar-left">
             <button type="button" id="open-dash-sidebar" class="btn btn-secondary btn-sm dash-mobile-bar" aria-label="Open navigation">${icons.menu}</button>
             <h1 style="margin:0;font-size:18px;font-weight:800;">${pageTitle}</h1>
             ${isDemoUser() ? `<span class="tag-badge tag-warning">Preview Only (Read-Only)</span>` : `<span class="tag-badge tag-success">${esc(state.user.plan)} Plan</span>`}
           </div>
-          <div style="display:flex;align-items:center;gap:10px;">
+          <div class="dash-topbar-actions">
             ${
               isDemoUser()
                 ? `<button type="button" id="demo-to-signup-btn" class="btn btn-primary btn-sm">Create Account to Use →</button>`
@@ -1009,11 +1012,11 @@ function renderSitesView() {
                     .map(
                       (s) => `
                     <tr>
-                      <td>
+                      <td data-label="Website">
                         <div style="font-weight:700;">${esc(s.name)}</div>
-                        <div style="font-size:12px;color:var(--muted);font-family:var(--font-mono);">${esc(s.url)}</div>
+                        <div class="mono-wrap" style="font-size:12px;color:var(--muted);">${esc(s.url)}</div>
                       </td>
-                      <td>
+                      <td data-label="Mode & Auto-Solve">
                         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                           <span class="tag-badge ${s.mode === 'automatic' ? 'tag-success' : 'tag-neutral'}">
                             ${s.mode === 'automatic' ? `Auto · ${esc(s.schedule)}` : 'Manual'}
@@ -1021,13 +1024,13 @@ function renderSitesView() {
                           ${s.mode === 'automatic' && s.autoSolve ? `<span class="tag-badge tag-info">Auto-Solve ON</span>` : ''}
                         </div>
                       </td>
-                      <td style="font-size:13px;color:var(--muted);">${formatNextRun(s)}</td>
-                      <td>
+                      <td data-label="Next Run" style="font-size:13px;color:var(--muted);">${formatNextRun(s)}</td>
+                      <td data-label="Status">
                         <span class="tag-badge ${s.active ? 'tag-success' : 'tag-warning'}">${s.active ? 'Active' : 'Paused'}</span>
                       </td>
-                      <td><strong>${typeof s.healthScore === 'number' ? s.healthScore + '%' : '—'}</strong></td>
-                      <td style="color:var(--muted);">${formatTime(s.lastScanAt)}</td>
-                      <td style="text-align:right;">
+                      <td data-label="Health"><strong>${typeof s.healthScore === 'number' ? s.healthScore + '%' : '—'}</strong></td>
+                      <td data-label="Last Scan" style="color:var(--muted);">${formatTime(s.lastScanAt)}</td>
+                      <td data-label="Actions" style="text-align:right;">
                         <div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
                           <button type="button" class="btn btn-primary btn-sm" data-scan-site="${s.id}">${icons.play} Scan Now</button>
                           <button type="button" class="btn btn-secondary btn-sm" data-toggle-mode="${s.id}">
@@ -1077,15 +1080,15 @@ function renderIssuesTable(list) {
             .map(
               (iss) => `
             <tr>
-              <td>
+              <td data-label="Issue">
                 <div style="font-weight:700;">${esc(iss.title)}</div>
-                <div style="font-size:12px;color:var(--muted);font-family:var(--font-mono);">${esc(iss.selector)}</div>
+                <div class="mono-wrap" style="font-size:12px;color:var(--muted);">${esc(iss.selector)}</div>
               </td>
-              <td>${esc(iss.siteName)}</td>
-              <td><span class="tag-badge tag-neutral">${esc(iss.category)}</span></td>
-              <td><span class="tag-badge tag-${esc(iss.severity)}">${esc(iss.severity)}</span></td>
-              <td>${esc(iss.assignee)}</td>
-              <td>
+              <td data-label="Website">${esc(iss.siteName)}</td>
+              <td data-label="Category"><span class="tag-badge tag-neutral">${esc(iss.category)}</span></td>
+              <td data-label="Severity"><span class="tag-badge tag-${esc(iss.severity)}">${esc(iss.severity)}</span></td>
+              <td data-label="Assignee">${esc(iss.assignee)}</td>
+              <td data-label="Status">
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                   <span class="tag-badge ${iss.status === 'resolved' ? 'tag-success' : iss.status === 'in_progress' ? 'tag-info' : 'tag-warning'}">
                     ${esc(iss.status.replace('_', ' '))}
@@ -1093,8 +1096,8 @@ function renderIssuesTable(list) {
                   ${iss.autoSolved ? `<span class="tag-badge tag-info">Auto-Solved</span>` : ''}
                 </div>
               </td>
-              <td style="text-align:right;">
-                <div style="display:inline-flex;gap:6px;">
+              <td data-label="Action" style="text-align:right;">
+                <div style="display:inline-flex;gap:6px;flex-wrap:wrap;">
                   ${iss.status !== 'resolved' ? `<button type="button" class="btn btn-primary btn-sm" data-autosolve-issue="${iss.id}">Auto-Solve</button>` : ''}
                   <button type="button" class="btn btn-secondary btn-sm" data-inspect-issue="${iss.id}">Inspect</button>
                   <button type="button" class="btn btn-ghost btn-sm" data-resolve-issue="${iss.id}">
@@ -1182,16 +1185,16 @@ function renderScansView() {
                     .map(
                       (sc) => `
                     <tr>
-                      <td>
+                      <td data-label="Website">
                         <div style="font-weight:700;">${esc(sc.siteName)}</div>
-                        <div style="font-size:12px;color:var(--muted);">${esc(sc.siteUrl)}</div>
+                        <div class="mono-wrap" style="font-size:12px;color:var(--muted);">${esc(sc.siteUrl)}</div>
                       </td>
-                      <td><span class="tag-badge ${sc.trigger === 'automatic' ? 'tag-info' : 'tag-neutral'}">${sc.trigger === 'automatic' ? 'Auto Daily' : 'Manual'}</span></td>
-                      <td><span class="tag-badge ${sc.status === 'passed' ? 'tag-success' : 'tag-warning'}">${sc.status === 'passed' ? 'Passed' : 'Issues Found'}</span></td>
-                      <td>${sc.pagesScanned} (${sc.responseMs} ms)</td>
-                      <td><strong>${sc.healthScore}%</strong></td>
-                      <td>${sc.autoSolvedCount || 0} / ${sc.issuesFound}${sc.backlogSolvedCount ? ` (+${sc.backlogSolvedCount} backlog)` : ''}</td>
-                      <td style="color:var(--muted);">${new Date(sc.createdAt).toLocaleString()}</td>
+                      <td data-label="Trigger"><span class="tag-badge ${sc.trigger === 'automatic' ? 'tag-info' : 'tag-neutral'}">${sc.trigger === 'automatic' ? 'Auto Daily' : 'Manual'}</span></td>
+                      <td data-label="Result"><span class="tag-badge ${sc.status === 'passed' ? 'tag-success' : 'tag-warning'}">${sc.status === 'passed' ? 'Passed' : 'Issues Found'}</span></td>
+                      <td data-label="Pages">${sc.pagesScanned} (${sc.responseMs} ms)</td>
+                      <td data-label="Health"><strong>${sc.healthScore}%</strong></td>
+                      <td data-label="Auto-Solved">${sc.autoSolvedCount || 0} / ${sc.issuesFound}${sc.backlogSolvedCount ? ` (+${sc.backlogSolvedCount} backlog)` : ''}</td>
+                      <td data-label="Timestamp" style="color:var(--muted);">${new Date(sc.createdAt).toLocaleString()}</td>
                     </tr>
                   `
                     )
@@ -1308,11 +1311,11 @@ function renderIntegrationsView() {
                     .map(
                       (log) => `
                     <tr>
-                      <td><strong style="text-transform:capitalize;">${esc(log.provider)}</strong></td>
-                      <td><span class="tag-badge tag-neutral">${esc(log.event)}</span></td>
-                      <td>${esc(log.summary)}</td>
-                      <td><span class="tag-badge tag-success">${esc(log.status)}</span></td>
-                      <td style="color:var(--muted);">${formatTime(log.createdAt)}</td>
+                      <td data-label="Provider"><strong style="text-transform:capitalize;">${esc(log.provider)}</strong></td>
+                      <td data-label="Event"><span class="tag-badge tag-neutral">${esc(log.event)}</span></td>
+                      <td data-label="Summary" class="mono-wrap" style="font-family:var(--font-sans);">${esc(log.summary)}</td>
+                      <td data-label="Status"><span class="tag-badge tag-success">${esc(log.status)}</span></td>
+                      <td data-label="Time" style="color:var(--muted);">${formatTime(log.createdAt)}</td>
                     </tr>
                   `
                     )
@@ -1395,12 +1398,12 @@ function renderSettingsView() {
                     .map(
                       (inv) => `
                     <tr>
-                      <td style="font-family:var(--font-mono);font-size:12.5px;">${esc(inv.id)}</td>
-                      <td><strong>${esc(inv.plan)}</strong> <span style="font-size:12px;color:var(--muted);">(${esc(inv.cycle)})</span></td>
-                      <td>${esc(inv.cardBrand || 'Card')} •••• ${esc(inv.last4 || '4242')}</td>
-                      <td><strong>$${esc(inv.amount)} ${esc(inv.currency || 'USD')}</strong></td>
-                      <td><span class="tag-badge tag-success">Paid</span></td>
-                      <td style="color:var(--muted);">${esc(formatTime(inv.paidAt))}</td>
+                      <td data-label="Receipt ID" class="mono-wrap" style="font-size:12.5px;">${esc(inv.id)}</td>
+                      <td data-label="Plan"><strong>${esc(inv.plan)}</strong> <span style="font-size:12px;color:var(--muted);">(${esc(inv.cycle)})</span></td>
+                      <td data-label="Payment Method">${esc(inv.cardBrand || 'Card')} •••• ${esc(inv.last4 || '4242')}</td>
+                      <td data-label="Amount Paid"><strong>$${esc(inv.amount)} ${esc(inv.currency || 'USD')}</strong></td>
+                      <td data-label="Status"><span class="tag-badge tag-success">Paid</span></td>
+                      <td data-label="Paid At" style="color:var(--muted);">${esc(formatTime(inv.paidAt))}</td>
                     </tr>
                   `
                     )
@@ -1521,7 +1524,7 @@ function renderModal() {
             </label>
             <div class="form-group">
               <span class="form-label">Checks Enabled</span>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13.5px;">
+              <div class="modal-two-col" style="gap:8px;font-size:13.5px;">
                 <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" name="checks" value="accessibility" checked /> Accessibility</label>
                 <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" name="checks" value="links" checked /> Broken Links</label>
                 <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" name="checks" value="content" checked /> Content &amp; SEO</label>
@@ -1579,7 +1582,7 @@ function renderModal() {
               <div style="font-size:13px;color:var(--success);margin:4px 0;">${esc(fix.summary)}</div>
               <div class="code-block">${esc(fix.diff)}</div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px;">
+            <div class="modal-two-col" style="margin-top:4px;">
               <div class="form-group">
                 <label class="form-label" for="modal-assignee">Assignee</label>
                 <select id="modal-assignee" class="form-select">
@@ -1734,7 +1737,7 @@ function renderModal() {
             <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close modal">${icons.close}</button>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+          <div class="modal-two-col" style="gap:8px;margin-bottom:12px;">
             <button type="button" class="btn ${plan === 'Pro' ? 'btn-primary' : 'btn-secondary'} btn-sm" data-checkout-plan="Pro" ${curLevel >= 1 ? 'disabled' : ''}>Pro ($${cycle === 'annual' ? PLAN_PRICING.Pro.annual : PLAN_PRICING.Pro.monthly}/mo)</button>
             <button type="button" class="btn ${plan === 'Agency' ? 'btn-primary' : 'btn-secondary'} btn-sm" data-checkout-plan="Agency" ${curLevel >= 2 ? 'disabled' : ''}>Agency ($${cycle === 'annual' ? PLAN_PRICING.Agency.annual : PLAN_PRICING.Agency.monthly}/mo)</button>
           </div>
@@ -1755,7 +1758,7 @@ function renderModal() {
               <label class="form-label" for="pay-card">Card Number</label>
               <input id="pay-card" type="text" inputmode="numeric" maxlength="23" class="form-input" placeholder="4242 4242 4242 4242" required />
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="modal-two-col">
               <div class="form-group">
                 <label class="form-label" for="pay-expiry">Expiry (MM/YY)</label>
                 <input id="pay-expiry" type="text" inputmode="numeric" maxlength="7" class="form-input" placeholder="12/28" required />
@@ -1963,7 +1966,7 @@ document.addEventListener('click', async (e) => {
   }
 
   if (e.target.closest('#open-dash-sidebar')) { state.dashSidebarOpen = true; render(); return; }
-  if (e.target.closest('#close-dash-sidebar')) { state.dashSidebarOpen = false; render(); return; }
+  if (e.target.closest('#close-dash-sidebar') || e.target.id === 'dash-sidebar-backdrop') { state.dashSidebarOpen = false; render(); return; }
 
   const landingPlanBtn = e.target.closest('[data-landing-plan]');
   if (landingPlanBtn) {
@@ -1993,12 +1996,14 @@ document.addEventListener('click', async (e) => {
 
   if (e.target.closest('#dash-home-exit')) {
     e.preventDefault();
+    state.dashSidebarOpen = false;
     state.modal = { type: 'confirm-exit' };
     render();
     return;
   }
 
   if (e.target.closest('#logout-btn') || e.target.closest('#exit-dashboard-btn')) {
+    state.dashSidebarOpen = false;
     state.modal = { type: 'confirm-exit' };
     render();
     return;
@@ -2042,6 +2047,7 @@ document.addEventListener('click', async (e) => {
   }
 
   if (e.target.closest('#open-upgrade-btn') || e.target.closest('[data-open-upgrade]')) {
+    state.dashSidebarOpen = false;
     if (isDemoUser()) {
       state.modal = { type: 'demo-locked', message: 'Create a free account first before upgrading plans.' };
     } else {
