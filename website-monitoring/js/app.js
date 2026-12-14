@@ -686,12 +686,17 @@ function renderAuth(isSignup) {
     <main class="auth-shell">
       <section class="auth-panel">
         <div class="auth-card">
+          <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+            <a href="#/login" class="auth-tab ${!isSignup ? 'active' : ''}" role="tab" aria-selected="${!isSignup}">Log In</a>
+            <a href="#/signup" class="auth-tab ${isSignup ? 'active' : ''}" role="tab" aria-selected="${isSignup}">Sign Up Free</a>
+          </div>
+
           <div>
-            <h1 style="margin:0 0 6px;font-size:26px;font-weight:800;letter-spacing:-0.02em;">
-              ${isSignup ? 'Create your PinSnap &amp; AuditSnap account' : 'Welcome back'}
+            <h1 style="margin:0 0 6px;font-size:25px;font-weight:800;letter-spacing:-0.025em;">
+              ${isSignup ? 'Create your SitePulse workspace' : 'Welcome back'}
             </h1>
-            <p style="margin:0;color:var(--muted);font-size:14.5px;">
-              ${isSignup ? 'Start monitoring your websites in seconds. Connect your backend later anytime.' : 'Log in to view monitored websites, scan reports, and open issues.'}
+            <p style="margin:0;color:var(--muted);font-size:14px;">
+              ${isSignup ? 'Start on the Starter (Free) plan in seconds. Upgrade only when ready.' : 'Log in to view live monitored websites, health trends, and open issues.'}
             </p>
           </div>
 
@@ -784,20 +789,20 @@ function renderAuth(isSignup) {
 
       <aside class="auth-aside">
         <div>
-          <span class="tag-badge" style="background:rgba(76,235,103,0.16);color:#4ceb67;border-color:rgba(76,235,103,0.4);">Automated Monitoring</span>
-          <h2 style="margin:14px 0 10px;font-size:28px;line-height:1.2;font-weight:800;">Catch website regressions before your customers do.</h2>
-          <p style="margin:0;color:#cbd5e1;font-size:15px;max-width:44ch;">Track uptime, broken links, WCAG contrast issues, and SEO tags in one workspace — built cleanly to connect with your own backend API whenever you're ready.</p>
+          <span class="tag-badge" style="background:rgba(76,235,103,0.16);color:#4ceb67;border-color:rgba(76,235,103,0.4);">Automated Monitoring · 24/7</span>
+          <h2 style="margin:14px 0 10px;font-size:30px;line-height:1.18;font-weight:800;letter-spacing:-0.025em;">Catch website regressions before your customers do.</h2>
+          <p style="margin:0;color:#cbd5e1;font-size:15px;max-width:44ch;">Track uptime, broken links, WCAG contrast issues, and SEO tags in one workspace — built cleanly to connect with your backend API anytime.</p>
         </div>
 
         <div class="auth-aside-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <span style="font-size:12px;color:#94a3b8;font-weight:700;text-transform:uppercase;">Live Monitor Sample</span>
-            <span style="font-size:12px;font-weight:700;color:#4ceb67;">99.98% Uptime</span>
+            <span style="font-size:12px;color:#94a3b8;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">Live Monitor Sample</span>
+            <span style="font-size:12px;font-weight:700;color:#4ceb67;">● 99.98% Uptime</span>
           </div>
-          <div style="display:flex;flex-direction:column;gap:8px;font-size:13.5px;">
-            <div style="display:flex;justify-content:space-between;"><span>yourstore.com</span><span style="color:#4ceb67;">200 OK · 198 ms</span></div>
-            <div style="display:flex;justify-content:space-between;"><span>blog.yourstore.com</span><span style="color:#fbbf24;">1 warning</span></div>
-            <div style="display:flex;justify-content:space-between;"><span>pay.yourstore.com</span><span style="color:#4ceb67;">SSL Valid</span></div>
+          <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;">
+            <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.08);"><span>yourstore.com</span><span style="color:#4ceb67;font-weight:600;">200 OK · 198 ms</span></div>
+            <div style="display:flex;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.08);"><span>blog.yourstore.com</span><span style="color:#fbbf24;font-weight:600;">1 warning · Auto-Solve</span></div>
+            <div style="display:flex;justify-content:space-between;"><span>pay.yourstore.com</span><span style="color:#4ceb67;font-weight:600;">TLS 1.3 Valid</span></div>
           </div>
         </div>
       </aside>
@@ -862,12 +867,15 @@ function renderDashboardShell(pageTitle, bodyHtml) {
             </div>
           </div>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;">
-            <div style="min-width:0;">
-              <div style="font-size:13.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(state.user.name)}</div>
-              <div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(state.user.email)}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px;border-radius:12px;background:var(--bg);border:1px solid var(--border);">
+            <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+              <span class="user-avatar" aria-hidden="true">${esc((state.user.name || 'U').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</span>
+              <div style="min-width:0;">
+                <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(state.user.name)}</div>
+                <div style="font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(state.user.email)}</div>
+              </div>
             </div>
-            <button type="button" id="logout-btn" class="btn btn-secondary btn-sm" title="Exit Dashboard & Log out" aria-label="Exit Dashboard">${icons.logout}<span>Exit</span></button>
+            <button type="button" id="logout-btn" class="btn btn-secondary btn-sm" style="min-height:32px;padding:4px 8px;font-size:12px;" title="Exit Dashboard & Log out" aria-label="Exit Dashboard">${icons.logout}<span>Exit</span></button>
           </div>
         </div>
       </aside>
@@ -1124,6 +1132,24 @@ function renderHealthTrendPanel(sites, scans, openIssues) {
   `;
 }
 
+function renderInlineHealth(score) {
+  if (typeof score !== 'number') return '<span style="color:var(--muted);">—</span>';
+  const color = score >= 90 ? '#16a34a' : score >= 75 ? '#d97706' : '#dc2626';
+  return `
+    <span class="inline-health">
+      <span class="inline-health-track" aria-hidden="true">
+        <span class="inline-health-fill" style="width:${Math.max(4, Math.min(100, score))}%;background:${color};"></span>
+      </span>
+      <strong style="color:${color};">${score}%</strong>
+    </span>
+  `;
+}
+
+function getInitialsTag(name) {
+  const clean = String(name || 'W').trim();
+  return clean.slice(0, 2).toUpperCase();
+}
+
 function renderDashboardOverview() {
   const sites = state.sites;
   const openIssues = state.issues.filter((i) => i.status !== 'resolved');
@@ -1200,8 +1226,8 @@ function renderDashboardOverview() {
     <div class="dash-two-col">
       ${renderHealthTrendPanel(sites, state.scans, openIssues)}
 
-      <section class="panel-card">
-        <div class="panel-header">
+      <section class="panel-card" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="panel-header" style="margin-bottom:0;">
           <h2 class="panel-title">Quick Scan &amp; Monitored Sites</h2>
           <a href="#/sites" style="font-size:13px;font-weight:600;color:var(--info);">Manage all →</a>
         </div>
@@ -1212,10 +1238,13 @@ function renderDashboardOverview() {
                   .slice(0, 4)
                   .map(
                     (s) => `
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);">
-                    <div style="min-width:0;">
-                      <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.name)}</div>
-                      <div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.url)}</div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);">
+                    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                      <span class="site-monogram" aria-hidden="true">${esc(getInitialsTag(s.name))}</span>
+                      <div style="min-width:0;">
+                        <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.name)}</div>
+                        <div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.url)}</div>
+                      </div>
                     </div>
                     <button type="button" class="btn btn-secondary btn-sm" data-scan-site="${s.id}">${icons.play} Scan</button>
                   </div>
@@ -1227,6 +1256,14 @@ function renderDashboardOverview() {
                 No websites added yet. Click <strong>+ Add Website</strong> to start monitoring.
               </div>`
         }
+
+        <div style="margin-top:auto;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--ink);">Connected Alerts (${state.integrations.length})</div>
+            <div style="font-size:12px;color:var(--muted);">${state.integrations.length ? state.integrations.map((i) => i.provider).join(', ') + ' active' : 'Connect Slack or webhooks for scan alerts'}</div>
+          </div>
+          <a href="#/integrations" class="btn btn-secondary btn-sm">Integrations →</a>
+        </div>
       </section>
     </div>
 
@@ -1247,15 +1284,42 @@ function renderSitesView() {
   const filtered = state.sites.filter(
     (s) => !query || s.name.toLowerCase().includes(query) || s.url.toLowerCase().includes(query)
   );
+  const autoCount = state.sites.filter((s) => s.active && s.mode === 'automatic').length;
+  const pausedCount = state.sites.filter((s) => !s.active).length;
+  const scored = state.sites.filter((s) => typeof s.healthScore === 'number');
+  const avgSiteHealth = scored.length ? Math.round(scored.reduce((a, b) => a + b.healthScore, 0) / scored.length) : 100;
 
   const body = `
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-head"><span class="kpi-label">Total Websites</span><span class="kpi-icon feat-icon emerald">${icons.globe}</span></div>
+        <div class="kpi-value">${state.sites.length}</div>
+        <div class="kpi-sub">${esc((PLAN_RULES[state.user.plan] || PLAN_RULES.Starter).label)}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-head"><span class="kpi-label">Auto Daily Active</span><span class="kpi-icon feat-icon sky">${icons.clock}</span></div>
+        <div class="kpi-value">${autoCount}</div>
+        <div class="kpi-sub">Scheduled + Auto-Solve</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-head"><span class="kpi-label">Avg Site Health</span><span class="kpi-icon feat-icon indigo">${icons.shield}</span></div>
+        <div class="kpi-value">${avgSiteHealth}%</div>
+        <div class="kpi-sub">${scored.length} scanned site(s)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-head"><span class="kpi-label">Paused Monitors</span><span class="kpi-icon feat-icon ${pausedCount ? 'amber' : 'slate'}">${icons.alert}</span></div>
+        <div class="kpi-value">${pausedCount}</div>
+        <div class="kpi-sub">${state.sites.length - pausedCount} active monitor(s)</div>
+      </div>
+    </div>
+
     <section class="panel-card">
       <div class="panel-header">
         <div class="toolbar" style="flex:1;">
           <label for="site-search" class="sr-only">Search monitored websites</label>
           <input id="site-search" type="search" class="form-input" style="max-width:300px;" placeholder="Search by site name or URL..." value="${esc(state.siteSearch)}" />
         </div>
-        <span style="font-size:13px;color:var(--muted);">${filtered.length} website(s)</span>
+        <span class="tag-badge tag-neutral">${filtered.length} website(s)</span>
       </div>
 
       ${
@@ -1279,8 +1343,13 @@ function renderSitesView() {
                       (s) => `
                     <tr>
                       <td data-label="Website">
-                        <div style="font-weight:700;">${esc(s.name)}</div>
-                        <div class="mono-wrap" style="font-size:12px;color:var(--muted);">${esc(s.url)}</div>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                          <span class="site-monogram" aria-hidden="true">${esc(getInitialsTag(s.name))}</span>
+                          <div style="min-width:0;">
+                            <div style="font-weight:700;">${esc(s.name)}</div>
+                            <div class="mono-wrap" style="font-size:12px;color:var(--muted);">${esc(s.url)}</div>
+                          </div>
+                        </div>
                       </td>
                       <td data-label="Mode & Auto-Solve">
                         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -1294,7 +1363,7 @@ function renderSitesView() {
                       <td data-label="Status">
                         <span class="tag-badge ${s.active ? 'tag-success' : 'tag-warning'}">${s.active ? 'Active' : 'Paused'}</span>
                       </td>
-                      <td data-label="Health"><strong>${typeof s.healthScore === 'number' ? s.healthScore + '%' : '—'}</strong></td>
+                      <td data-label="Health">${renderInlineHealth(s.healthScore)}</td>
                       <td data-label="Last Scan" style="color:var(--muted);">${formatTime(s.lastScanAt)}</td>
                       <td data-label="Actions" style="text-align:right;">
                         <div style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
@@ -1348,7 +1417,7 @@ function renderIssuesTable(list) {
             <tr>
               <td data-label="Issue">
                 <div style="font-weight:700;">${esc(iss.title)}</div>
-                <div class="mono-wrap" style="font-size:12px;color:var(--muted);">${esc(iss.selector)}</div>
+                <div class="selector-chip">${esc(iss.selector)}</div>
               </td>
               <td data-label="Website">${esc(iss.siteName)}</td>
               <td data-label="Category"><span class="tag-badge tag-neutral">${esc(iss.category)}</span></td>
@@ -1389,8 +1458,35 @@ function renderIssuesView() {
     if (f.siteId !== 'all' && i.siteId !== f.siteId) return false;
     return true;
   });
+  const openAll = state.issues.filter((i) => i.status !== 'resolved');
+  const critAll = openAll.filter((i) => i.severity === 'critical').length;
+  const solvedAll = state.issues.filter((i) => i.status === 'resolved').length;
+  const autoSolvedCount = state.issues.filter((i) => i.autoSolved).length;
 
   const body = `
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-head"><span class="kpi-label">Open Issues</span><span class="kpi-icon feat-icon ${openAll.length ? 'amber' : 'emerald'}">${icons.alert}</span></div>
+        <div class="kpi-value">${openAll.length}</div>
+        <div class="kpi-sub">Active across monitored sites</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-head"><span class="kpi-label">Critical Priority</span><span class="kpi-icon feat-icon ${critAll ? 'rose' : 'emerald'}">${icons.shield}</span></div>
+        <div class="kpi-value">${critAll}</div>
+        <div class="kpi-sub">Needs immediate attention</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-head"><span class="kpi-label">Auto-Solved</span><span class="kpi-icon feat-icon emerald">${icons.check}</span></div>
+        <div class="kpi-value">${autoSolvedCount}</div>
+        <div class="kpi-sub">Patched automatically</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-head"><span class="kpi-label">Total Resolved</span><span class="kpi-icon feat-icon indigo">${icons.chart}</span></div>
+        <div class="kpi-value">${solvedAll}</div>
+        <div class="kpi-sub">${state.issues.length} total logged</div>
+      </div>
+    </div>
+
     <section class="panel-card">
       <div class="panel-header">
         <div class="toolbar">
@@ -1411,7 +1507,10 @@ function renderIssuesView() {
             <option value="resolved" ${f.status === 'resolved' ? 'selected' : ''}>Resolved</option>
           </select>
         </div>
-        <span style="font-size:13px;color:var(--muted);">${filtered.length} issue(s)</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          ${openAll.length > 0 ? `<button type="button" id="autosolve-all-btn" class="btn btn-primary btn-sm">${icons.shield} Auto-Solve All (${openAll.length})</button>` : ''}
+          <span class="tag-badge tag-neutral">${filtered.length} issue(s)</span>
+        </div>
       </div>
       ${renderIssuesTable(filtered)}
     </section>
@@ -1421,7 +1520,36 @@ function renderIssuesView() {
 }
 
 function renderScansView() {
+  const totalScans = state.scans.length;
+  const passedScans = state.scans.filter((s) => s.status === 'passed').length;
+  const passRate = totalScans ? Math.round((passedScans / totalScans) * 100) : 100;
+  const avgMs = totalScans ? Math.round(state.scans.reduce((sum, s) => sum + (s.responseMs || 0), 0) / totalScans) : 0;
+  const totalAuto = state.scans.reduce((sum, s) => sum + (s.autoSolvedCount || 0) + (s.backlogSolvedCount || 0), 0);
+
   const body = `
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-head"><span class="kpi-label">Total Checks</span><span class="kpi-icon feat-icon sky">${icons.clock}</span></div>
+        <div class="kpi-value">${totalScans}</div>
+        <div class="kpi-sub">Recorded scan runs</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-head"><span class="kpi-label">Clean Pass Rate</span><span class="kpi-icon feat-icon emerald">${icons.check}</span></div>
+        <div class="kpi-value">${passRate}%</div>
+        <div class="kpi-sub">${passedScans} clean pass(es)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-head"><span class="kpi-label">Avg Latency</span><span class="kpi-icon feat-icon indigo">${icons.chart}</span></div>
+        <div class="kpi-value">${avgMs ? avgMs + ' ms' : '—'}</div>
+        <div class="kpi-sub">Across all scan runs</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-head"><span class="kpi-label">Fixes Applied</span><span class="kpi-icon feat-icon amber">${icons.shield}</span></div>
+        <div class="kpi-value">${totalAuto}</div>
+        <div class="kpi-sub">Auto-solved during checks</div>
+      </div>
+    </div>
+
     <section class="panel-card">
       <div class="panel-header">
         <h2 class="panel-title">Scan History &amp; Exportable Reports</h2>
@@ -1458,7 +1586,7 @@ function renderScansView() {
                       <td data-label="Trigger"><span class="tag-badge ${sc.trigger === 'automatic' ? 'tag-info' : 'tag-neutral'}">${sc.trigger === 'automatic' ? 'Auto Daily' : 'Manual'}</span></td>
                       <td data-label="Result"><span class="tag-badge ${sc.status === 'passed' ? 'tag-success' : 'tag-warning'}">${sc.status === 'passed' ? 'Passed' : 'Issues Found'}</span></td>
                       <td data-label="Pages">${sc.pagesScanned} (${sc.responseMs} ms)</td>
-                      <td data-label="Health"><strong>${sc.healthScore}%</strong></td>
+                      <td data-label="Health">${renderInlineHealth(sc.healthScore)}</td>
                       <td data-label="Auto-Solved">${sc.autoSolvedCount || 0} / ${sc.issuesFound}${sc.backlogSolvedCount ? ` (+${sc.backlogSolvedCount} backlog)` : ''}</td>
                       <td data-label="Timestamp" style="color:var(--muted);">${new Date(sc.createdAt).toLocaleString()}</td>
                     </tr>
@@ -1512,13 +1640,16 @@ function renderIntegrationsView() {
             const allowed = !demo && canAccessTier(state.user.plan, p.tier);
             const tierBadgeClass = p.tier === 'free' ? 'tag-success' : p.tier === 'pro' ? 'tag-info' : 'tag-warning';
             return `
-            <article class="feature-card" style="padding:18px;gap:12px;">
+            <article class="feature-card" style="padding:20px;gap:12px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
                 <div style="display:flex;align-items:center;gap:10px;">
-                  <span class="mega-icon" style="width:36px;height:36px;font-weight:800;font-size:12px;">${esc(p.short)}</span>
+                  <span class="integ-brand ${esc(p.id)}">${esc(p.short)}</span>
                   <div>
                     <div style="font-weight:800;font-size:15px;">${esc(p.name)}</div>
-                    <div style="font-size:12px;color:var(--muted);">${conn ? (conn.autoSync ? 'Auto-Sync ON' : 'Manual Push') : 'Not configured'}</div>
+                    <div style="font-size:12px;color:${conn ? 'var(--success)' : 'var(--muted)'};display:flex;align-items:center;gap:5px;">
+                      ${conn ? '<span class="pulse-dot" style="width:6px;height:6px;box-shadow:none;"></span>' : ''}
+                      <span>${conn ? (conn.autoSync ? 'Auto-Sync ON' : 'Manual Push') : 'Not configured'}</span>
+                    </div>
                   </div>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
@@ -1629,13 +1760,13 @@ function renderSettingsView() {
                   : `Pay & Upgrade (${price})`;
             const disabled = !isDemoUser() && (isCurrent || isIncluded);
             return `
-          <div style="padding:16px;border-radius:12px;border:1.5px solid ${isCurrent ? 'var(--border-strong)' : 'var(--border)'};background:${isCurrent ? 'var(--accent-soft)' : 'var(--bg)'};display:flex;flex-direction:column;gap:8px;">
+          <div class="plan-tier-card ${isCurrent ? 'active-tier' : ''}">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong>${planName} Plan</strong>
-              <span style="font-weight:800;">${price}</span>
+              <strong style="font-size:16px;">${planName} Plan</strong>
+              <span style="font-weight:800;font-size:18px;">${price}</span>
             </div>
-            <div style="font-size:13px;color:var(--ink-secondary);">${desc}</div>
-            <button type="button" class="btn ${disabled ? 'btn-secondary' : 'btn-primary'} btn-sm" ${isDemoUser() ? `data-demo-locked="Demo dashboard is preview-only. Create a free account first."` : `data-open-checkout="${planName}"`} ${disabled ? 'disabled' : ''}>
+            <div style="font-size:13px;color:var(--ink-secondary);line-height:1.5;">${desc}</div>
+            <button type="button" class="btn ${disabled ? 'btn-secondary' : 'btn-primary'} btn-sm" style="margin-top:auto;" ${isDemoUser() ? `data-demo-locked="Demo dashboard is preview-only. Create a free account first."` : `data-open-checkout="${planName}"`} ${disabled ? 'disabled' : ''}>
               ${esc(btnLabel)}
             </button>
           </div>
@@ -1888,7 +2019,7 @@ function renderModal() {
         <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="integ-modal-title">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
             <div style="display:flex;align-items:center;gap:10px;">
-              <span class="mega-icon" style="width:36px;height:36px;font-weight:800;font-size:12px;">${esc(prov.short)}</span>
+              <span class="integ-brand ${esc(prov.id)}">${esc(prov.short)}</span>
               <div>
                 <h2 id="integ-modal-title" style="margin:0;font-size:18px;font-weight:800;">Connect ${esc(prov.name)}</h2>
                 <div style="font-size:12.5px;color:var(--muted);">${esc(prov.desc)}</div>
