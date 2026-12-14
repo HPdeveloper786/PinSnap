@@ -32,6 +32,8 @@ const state = {
   integrationCat: 'all',
   siteSearch: '',
   issueFilter: { severity: 'all', status: 'all', siteId: 'all' },
+  trendSiteId: 'all',
+  selectedTrendIdx: null,
   modal: null // { type, ... }
 };
 
@@ -138,6 +140,7 @@ async function refreshWorkspaceData() {
   state.integrations = integRes.connected || [];
   state.integrationLogs = integRes.logs || [];
   state.invoices = invoices || [];
+  state.selectedTrendIdx = null;
 }
 
 function clearWorkspaceState() {
@@ -843,6 +846,222 @@ function renderDashboardShell(pageTitle, bodyHtml) {
   `;
 }
 
+function renderHealthTrendPanel(sites, scans, openIssues) {
+  if (state.trendSiteId !== 'all' && !sites.some((s) => s.id === state.trendSiteId)) {
+    state.trendSiteId = 'all';
+  }
+  const scopedScans = state.trendSiteId === 'all' ? scans : scans.filter((s) => s.siteId === state.trendSiteId);
+  const checks = [...scopedScans]
+    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+    .slice(-7);
+
+  const siteFilterHtml = `
+    <select id="trend-site-filter" class="form-select" style="width:auto;min-height:34px;padding:4px 10px;font-size:12.5px;" aria-label="Filter trend by website">
+      <option value="all" ${state.trendSiteId === 'all' ? 'selected' : ''}>All Websites (${scans.length})</option>
+      ${sites.map((s) => `<option value="${s.id}" ${state.trendSiteId === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+    </select>
+  `;
+
+  if (!checks.length) {
+    return `
+      <section class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Health Score Trend (Last 7 Checks)</h2>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">Real telemetry from recorded scans</div>
+          </div>
+          ${siteFilterHtml}
+        </div>
+        <div style="text-align:center;padding:28px 14px;border-radius:12px;border:1.5px dashed var(--border);background:var(--bg);color:var(--muted);">
+          <div style="font-weight:700;color:var(--ink);margin-bottom:4px;">No scan checks recorded yet</div>
+          <div style="font-size:13px;margin-bottom:12px;">Run a scan on any website to plot real health scores, latency, and automated issue diagnosis.</div>
+          <a href="#/sites" class="btn btn-primary btn-sm">Go to Websites →</a>
+        </div>
+      </section>
+    `;
+  }
+
+  const latest = checks[checks.length - 1];
+  const prev = checks.length >= 2 ? checks[checks.length - 2] : null;
+  const delta = prev ? (latest.healthScore || 0) - (prev.healthScore || 0) : null;
+  const avgScore = Math.round(checks.reduce((sum, c) => sum + (c.healthScore || 0), 0) / checks.length);
+  const minScore = Math.min(...checks.map((c) => c.healthScore || 0));
+  const maxScore = Math.max(...checks.map((c) => c.healthScore || 0));
+  const avgLatency = Math.round(checks.reduce((sum, c) => sum + (c.responseMs || 0), 0) / checks.length);
+  const totalIssues = checks.reduce((sum, c) => sum + (c.issuesFound || 0), 0);
+  const totalAutoSolved = checks.reduce((sum, c) => sum + (c.autoSolvedCount || 0) + (c.backlogSolvedCount || 0), 0);
+
+  const activeIdx =
+    typeof state.selectedTrendIdx === 'number' && state.selectedTrendIdx >= 0 && state.selectedTrendIdx < checks.length
+      ? state.selectedTrendIdx
+      : checks.length - 1;
+  const selected = checks[activeIdx];
+
+  // Dynamic Y axis anchored to real min/max scores
+  const yMin = Math.max(0, Math.floor((Math.min(minScore, 75) - 10) / 10) * 10);
+  const yMax = 100;
+  const yRange = Math.max(10, yMax - yMin);
+  const yMid = Math.round((yMin + yMax) / 2);
+
+  const chartTop = 22;
+  const chartBottom = 140;
+  const chartHeight = chartBottom - chartTop;
+  const toY = (val) => {
+    const clamped = Math.max(yMin, Math.min(yMax, Number(val) || 0));
+    return chartBottom - ((clamped - yMin) / yRange) * chartHeight;
+  };
+
+  const coords = checks.map((c, i) => {
+    const x = checks.length === 1 ? 290 : 54 + i * (472 / (checks.length - 1));
+    const y = toY(c.healthScore);
+    return { x, y, check: c, idx: i };
+  });
+
+  const polylinePts = coords.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const areaPts =
+    coords.length >= 2
+      ? `${coords[0].x.toFixed(1)},${chartBottom} ${polylinePts} ${coords[coords.length - 1].x.toFixed(1)},${chartBottom}`
+      : '';
+
+  const deltaBadgeClass = delta === null ? 'tag-neutral' : delta > 0 ? 'tag-success' : delta < 0 ? 'tag-warning' : 'tag-info';
+  const deltaText =
+    delta === null
+      ? 'Baseline Check'
+      : delta > 0
+        ? `+${delta}% vs prev`
+        : delta < 0
+          ? `${delta}% vs prev`
+          : '0% (Steady)';
+
+  // Rule-based workspace diagnosis from real data
+  const scopedSites = state.trendSiteId === 'all' ? sites : sites.filter((s) => s.id === state.trendSiteId);
+  const scoredScoped = scopedSites.filter((s) => typeof s.healthScore === 'number');
+  const lowestSite = scoredScoped.length ? [...scoredScoped].sort((a, b) => a.healthScore - b.healthScore)[0] : null;
+  const scopedOpenIssues = state.trendSiteId === 'all' ? openIssues : openIssues.filter((i) => i.siteId === state.trendSiteId);
+  const scopedCrit = scopedOpenIssues.filter((i) => i.severity === 'critical').length;
+  const topCategories = [...new Set(scopedOpenIssues.map((i) => i.category))].slice(0, 2);
+
+  const diagParts = [];
+  if (delta !== null) {
+    if (delta > 0) diagParts.push(`Health improved by +${delta}% on the latest check (${latest.siteName}).`);
+    else if (delta < 0) diagParts.push(`Health dropped ${Math.abs(delta)}% on the latest check (${latest.siteName}).`);
+    else diagParts.push(`Health held steady at ${latest.healthScore}% on ${latest.siteName}.`);
+  } else {
+    diagParts.push(`First check recorded at ${latest.healthScore}% for ${latest.siteName}.`);
+  }
+  if (scopedOpenIssues.length > 0 && lowestSite) {
+    diagParts.push(
+      `${lowestSite.name} (${lowestSite.healthScore}%) needs attention: ${scopedOpenIssues.length} open issue(s) (${scopedCrit} critical${topCategories.length ? ` in ${topCategories.join(', ')}` : ''}).`
+    );
+  } else {
+    diagParts.push('Zero open issues in this scope — all monitored checks are healthy.');
+  }
+  if (avgLatency > 300) {
+    diagParts.push(`Latency averaged ${avgLatency} ms (>300 ms threshold); consider checking page asset size.`);
+  }
+
+  return `
+    <section class="panel-card" id="health-trend-panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Health Score Trend (Last ${checks.length} Check${checks.length === 1 ? '' : 's'})</h2>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">Real recorded scan scores · Click any point to inspect</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          ${siteFilterHtml}
+          <span class="tag-badge ${deltaBadgeClass}">${esc(deltaText)}</span>
+        </div>
+      </div>
+
+      <svg viewBox="0 0 560 175" style="width:100%;height:auto;display:block;" role="img" aria-label="Real health score trend chart across last ${checks.length} checks">
+        <defs>
+          <linearGradient id="healthAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4ceb67" stop-opacity="0.30"/>
+            <stop offset="100%" stop-color="#4ceb67" stop-opacity="0.02"/>
+          </linearGradient>
+        </defs>
+        <text x="10" y="${chartTop + 4}" font-size="11" fill="#64748b" font-weight="600">${yMax}%</text>
+        <line x1="44" y1="${chartTop}" x2="540" y2="${chartTop}" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+        <text x="10" y="${toY(yMid) + 4}" font-size="11" fill="#64748b" font-weight="600">${yMid}%</text>
+        <line x1="44" y1="${toY(yMid).toFixed(1)}" x2="540" y2="${toY(yMid).toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+        <text x="10" y="${chartBottom + 4}" font-size="11" fill="#64748b" font-weight="600">${yMin}%</text>
+        <line x1="44" y1="${chartBottom}" x2="540" y2="${chartBottom}" stroke="#cbd5e1"/>
+
+        ${areaPts ? `<polygon fill="url(#healthAreaGrad)" points="${areaPts}"/>` : ''}
+        ${coords.length >= 2 ? `<polyline fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${polylinePts}"/>` : ''}
+
+        ${coords
+          .map(({ x, y, check, idx }) => {
+            const isSelected = idx === activeIdx;
+            const dotColor = check.healthScore >= 90 ? '#4ceb67' : check.healthScore >= 75 ? '#f59e0b' : '#ef4444';
+            const shortName = check.siteName.length > 9 ? check.siteName.slice(0, 9) + '…' : check.siteName;
+            return `
+              <g data-trend-idx="${idx}" style="cursor:pointer;" role="button" tabindex="0" aria-label="Check ${idx + 1}: ${esc(check.siteName)} ${check.healthScore}%">
+                ${isSelected ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="rgba(15,23,42,0.12)"/>` : ''}
+                <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${isSelected ? 6.5 : 5}" fill="${dotColor}" stroke="#0f172a" stroke-width="2"/>
+                <text x="${x.toFixed(1)}" y="${Math.max(13, y - 10).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">${check.healthScore}%</text>
+                <text x="${x.toFixed(1)}" y="159" text-anchor="middle" font-size="10.5" fill="${isSelected ? '#0f172a' : '#64748b'}" font-weight="${isSelected ? '700' : '500'}">#${idx + 1} ${esc(shortName)}</text>
+              </g>
+            `;
+          })
+          .join('')}
+      </svg>
+
+      <div class="trend-check-pills" role="group" aria-label="Inspect check">
+        ${checks
+          .map(
+            (c, idx) => `
+          <button type="button" class="trend-pill ${idx === activeIdx ? 'active' : ''}" data-trend-idx="${idx}">
+            #${idx + 1} · ${esc(c.siteName)} (${c.healthScore}%)
+          </button>
+        `
+          )
+          .join('')}
+      </div>
+
+      <div class="trend-stats-grid">
+        <div class="trend-stat-box">
+          <div class="trend-stat-label">Avg (${checks.length} checks)</div>
+          <div class="trend-stat-value">${avgScore}%</div>
+          <div class="trend-stat-sub">Range ${minScore}%–${maxScore}%</div>
+        </div>
+        <div class="trend-stat-box">
+          <div class="trend-stat-label">Latest Check</div>
+          <div class="trend-stat-value">${latest.healthScore}%</div>
+          <div class="trend-stat-sub">${esc(deltaText)}</div>
+        </div>
+        <div class="trend-stat-box">
+          <div class="trend-stat-label">Avg Latency</div>
+          <div class="trend-stat-value">${avgLatency} ms</div>
+          <div class="trend-stat-sub">Latest: ${latest.responseMs} ms</div>
+        </div>
+        <div class="trend-stat-box">
+          <div class="trend-stat-label">Issues Found</div>
+          <div class="trend-stat-value">${totalIssues}</div>
+          <div class="trend-stat-sub">${totalAutoSolved} auto-solved</div>
+        </div>
+      </div>
+
+      <div class="trend-inspector" id="trend-inspector">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <strong>Check #${activeIdx + 1}: ${esc(selected.siteName)}</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span class="tag-badge ${selected.trigger === 'automatic' ? 'tag-info' : 'tag-neutral'}">${selected.trigger === 'automatic' ? 'Auto Daily' : 'Manual'}</span>
+            <span class="tag-badge ${selected.healthScore >= 90 ? 'tag-success' : 'tag-warning'}">${selected.healthScore}% Health</span>
+          </div>
+        </div>
+        <div style="color:var(--ink-secondary);font-size:12.5px;">
+          ${selected.pagesScanned} pages · ${selected.responseMs} ms response · ${selected.issuesFound} issue(s) (${selected.criticalCount || 0} critical, ${selected.autoSolvedCount || 0} auto-solved) · ${esc(formatTime(selected.createdAt))}
+        </div>
+      </div>
+
+      <div class="trend-diagnosis" id="trend-diagnosis">
+        <strong>Analysis:</strong> ${esc(diagParts.join(' '))}
+      </div>
+    </section>
+  `;
+}
+
 function renderDashboardOverview() {
   const sites = state.sites;
   const openIssues = state.issues.filter((i) => i.status !== 'resolved');
@@ -854,15 +1073,6 @@ function renderDashboardOverview() {
   const avgHealth = scoredSites.length
     ? Math.round(scoredSites.reduce((a, b) => a + b.healthScore, 0) / scoredSites.length)
     : 100;
-
-  const chartPoints = [82, 86, 84, 89, 87, 91, avgHealth];
-  const polyline = chartPoints
-    .map((val, i) => {
-      const x = 24 + i * 76;
-      const y = 130 - ((val - 50) / 50) * 105;
-      return `${x},${Math.max(12, Math.min(130, y)).toFixed(1)}`;
-    })
-    .join(' ');
 
   const body = `
     <section class="panel-card" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;background:linear-gradient(90deg, var(--accent-soft), var(--surface) 55%);">
@@ -914,25 +1124,7 @@ function renderDashboardOverview() {
     </div>
 
     <div class="dash-two-col">
-      <section class="panel-card">
-        <div class="panel-header">
-          <h2 class="panel-title">Health Score Trend (Last 7 Checks)</h2>
-          <span class="tag-badge tag-success">Live Workspace</span>
-        </div>
-        <svg viewBox="0 0 520 150" style="width:100%;height:auto;display:block;" role="img" aria-label="Health trend line chart">
-          <line x1="20" y1="25" x2="500" y2="25" stroke="#e2e8f0" stroke-dasharray="4 4"/>
-          <line x1="20" y1="78" x2="500" y2="78" stroke="#e2e8f0" stroke-dasharray="4 4"/>
-          <line x1="20" y1="130" x2="500" y2="130" stroke="#e2e8f0"/>
-          <polyline fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${polyline}"/>
-          ${chartPoints
-            .map((val, i) => {
-              const x = 24 + i * 76;
-              const y = Math.max(12, Math.min(130, 130 - ((val - 50) / 50) * 105));
-              return `<circle cx="${x}" cy="${y.toFixed(1)}" r="5" fill="#4ceb67" stroke="#0f172a" stroke-width="2"/>`;
-            })
-            .join('')}
-        </svg>
-      </section>
+      ${renderHealthTrendPanel(sites, state.scans, openIssues)}
 
       <section class="panel-card">
         <div class="panel-header">
@@ -1874,6 +2066,15 @@ function attachDynamicHandlers() {
   if (fSev) fSev.addEventListener('change', (e) => { state.issueFilter.severity = e.target.value; render(); });
   if (fStat) fStat.addEventListener('change', (e) => { state.issueFilter.status = e.target.value; render(); });
 
+  const trendSiteSel = document.getElementById('trend-site-filter');
+  if (trendSiteSel) {
+    trendSiteSel.addEventListener('change', (e) => {
+      state.trendSiteId = e.target.value;
+      state.selectedTrendIdx = null;
+      render();
+    });
+  }
+
   const newModeSel = document.getElementById('new-site-mode');
   const newAutoCheck = document.getElementById('new-site-autosolve');
   if (newModeSel && newAutoCheck) {
@@ -1962,6 +2163,13 @@ document.addEventListener('click', async (e) => {
   const navBtn = e.target.closest('[data-nav]');
   if (navBtn) {
     navigate(navBtn.getAttribute('data-nav'));
+    return;
+  }
+
+  const trendDot = e.target.closest('[data-trend-idx]');
+  if (trendDot) {
+    state.selectedTrendIdx = Number(trendDot.getAttribute('data-trend-idx'));
+    render();
     return;
   }
 
