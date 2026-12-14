@@ -373,16 +373,19 @@ function renderLanding() {
           <div>
             <div class="pill-eyebrow">
               <span class="pulse-dot"></span>
-              <span>Website Monitoring</span>
+              <span>Website Monitoring · 24/7 Autopilot</span>
             </div>
-            <h1 class="hero-title">Website issues, found automatically</h1>
+            <h1 class="hero-title">Website issues, <span class="hero-highlight">found &amp; solved</span> automatically</h1>
             <p class="hero-sub">
-              SitePulse scans your live websites on a schedule and pinpoints exact regressions — broken links, accessibility failures, SSL status, and content issues — before visitors hit them.
+              SitePulse crawls your live websites on a schedule, detects broken links, WCAG contrast failures, SSL expiry, and SEO bugs, and prepares instant code patches before visitors notice.
             </p>
 
             <form id="hero-scan-form" class="hero-scan-form" novalidate>
-              <label for="hero-url-input" class="sr-only">Website URL to scan</label>
-              <input id="hero-url-input" class="hero-scan-input" type="url" placeholder="https://yourwebsite.com" value="${esc(demo.url)}" required />
+              <div class="hero-url-wrap">
+                ${icons.globe}
+                <label for="hero-url-input" class="sr-only">Website URL to scan</label>
+                <input id="hero-url-input" class="hero-scan-input" type="url" placeholder="https://yourwebsite.com" value="${esc(demo.url)}" required />
+              </div>
               <button type="submit" class="btn btn-primary" ${demo.scanning ? 'disabled' : ''}>
                 ${demo.scanning ? 'Scanning...' : 'Scan Website →'}
               </button>
@@ -407,13 +410,20 @@ function renderLanding() {
                 !state.user
                   ? `<span>🔒 Log in or start free first to scan</span>
                      <span>✓ Free Starter Plan included</span>
-                     <a href="#/signup" style="font-weight:600;color:var(--ink);text-decoration:underline;">Start Free Account →</a>`
+                     <a href="#/signup" style="font-weight:700;color:var(--ink);text-decoration:underline;">Start Free Account →</a>`
                   : isDemoUser()
                     ? `<span>Preview Mode active</span>
-                       <a href="#/signup" id="hero-demo-signup-link" style="font-weight:600;color:var(--ink);text-decoration:underline;">Create Free Starter Account to scan →</a>`
+                       <a href="#/signup" id="hero-demo-signup-link" style="font-weight:700;color:var(--ink);text-decoration:underline;">Create Free Starter Account to scan →</a>`
                     : `<span>✓ Signed in (${esc(state.user.plan)} Plan)</span>
-                       <a href="#/dashboard" style="font-weight:600;color:var(--ink);text-decoration:underline;">Open Dashboard →</a>`
+                       <a href="#/dashboard" style="font-weight:700;color:var(--ink);text-decoration:underline;">Open Dashboard →</a>`
               }
+            </div>
+
+            <div class="hero-metrics-strip">
+              <div class="hero-metric-item"><strong>&lt; 250ms</strong><span>Avg check latency</span></div>
+              <div class="hero-metric-item"><strong>WCAG 2.2</strong><span>Accessibility rules</span></div>
+              <div class="hero-metric-item"><strong>Auto-Solve</strong><span>Ready code diffs</span></div>
+              <div class="hero-metric-item"><strong>9 Apps</strong><span>Native integrations</span></div>
             </div>
           </div>
 
@@ -425,18 +435,21 @@ function renderLanding() {
                 <span style="background:#22c55e"></span>
               </div>
               <div class="browser-url-bar">${esc(demo.result ? demo.result.scan.siteUrl : demo.url || 'yourstore.com')}</div>
-              <span style="font-size:11px;font-weight:700;color:var(--success);">HTTPS 200</span>
+              <span style="font-size:11px;font-weight:700;color:#4ceb67;">HTTPS 200</span>
             </div>
 
             <div class="mockup-body">
               <div class="mockup-status-row">
                 <div>
-                  <div style="font-size:12px;color:var(--muted);font-weight:600;">AUTOMATED HEALTH REPORT</div>
+                  <div style="font-size:11.5px;color:var(--muted);font-weight:700;letter-spacing:0.04em;">AUTOMATED HEALTH REPORT</div>
                   <div style="font-size:15px;font-weight:700;margin-top:2px;">
                     ${demo.result ? `${demo.result.scan.pagesScanned} pages · ${demo.result.scan.responseMs} ms` : '18 pages scanned · 214 ms'}
                   </div>
                 </div>
                 <span class="score-pill">Health ${demo.result ? demo.result.scan.healthScore : 85}%</span>
+              </div>
+              <div class="mockup-health-bar" aria-hidden="true">
+                <div class="mockup-health-fill" style="width:${demo.result ? demo.result.scan.healthScore : 85}%;"></div>
               </div>
 
               ${previewIssues
@@ -456,11 +469,27 @@ function renderLanding() {
                 )
                 .join('')}
 
-              <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;">
-                <span style="font-size:12px;color:var(--muted);">Ready to save scans &amp; schedule alerts?</span>
-                <a href="#/signup" class="btn btn-secondary btn-sm">Save to Dashboard</a>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px;gap:10px;flex-wrap:wrap;">
+                <span style="font-size:12px;color:var(--muted);">${state.user && !isDemoUser() ? 'Live workspace synced &amp; auto-solving' : 'Save scans &amp; enable daily autopilot'}</span>
+                <a href="${state.user && !isDemoUser() ? '#/dashboard' : '#/signup'}" class="btn btn-secondary btn-sm">${state.user && !isDemoUser() ? 'Open Dashboard →' : 'Save to Dashboard'}</a>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="trust-strip" aria-label="Supported integrations">
+        <div class="container trust-strip-inner">
+          <span class="trust-strip-label">Sync Alerts &amp; Issues With</span>
+          <div class="trust-chips">
+            <a href="#/integrations?provider=slack" class="trust-chip"><span class="trust-chip-dot free"></span>Slack · Free</a>
+            <a href="#/integrations?provider=webhook" class="trust-chip"><span class="trust-chip-dot free"></span>Webhook · Free</a>
+            <a href="#/integrations?provider=github" class="trust-chip"><span class="trust-chip-dot pro"></span>GitHub · Pro</a>
+            <a href="#/integrations?provider=linear" class="trust-chip"><span class="trust-chip-dot pro"></span>Linear · Pro</a>
+            <a href="#/integrations?provider=notion" class="trust-chip"><span class="trust-chip-dot pro"></span>Notion · Pro</a>
+            <a href="#/integrations?provider=jira" class="trust-chip"><span class="trust-chip-dot agency"></span>Jira · Agency</a>
+            <a href="#/integrations?provider=clickup" class="trust-chip"><span class="trust-chip-dot agency"></span>ClickUp · Agency</a>
+            <a href="#/integrations?provider=asana" class="trust-chip"><span class="trust-chip-dot agency"></span>Asana · Agency</a>
           </div>
         </div>
       </section>
@@ -468,38 +497,57 @@ function renderLanding() {
       <section class="section" id="features-section">
         <div class="container">
           <div class="section-head">
+            <span class="section-eyebrow">Continuous Protection</span>
             <h2 class="section-title">Your site launched clean. Keep it that way.</h2>
-            <p class="section-desc">Content updates, new plugins, and code deploys silently break links and accessibility. SitePulse catches them automatically.</p>
+            <p class="section-desc">Content updates, new plugins, and code deploys silently break links and accessibility. SitePulse catches and patches them automatically.</p>
           </div>
 
           <div class="cards-grid">
             <article class="feature-card">
-              <span class="mega-icon">${icons.link}</span>
+              <div class="feature-card-top">
+                <span class="feat-icon emerald">${icons.link}</span>
+                <span class="tag-badge tag-success">Auto-Fix</span>
+              </div>
               <h3>Broken Link &amp; 404 Detection</h3>
               <p>Crawls internal navigation, buttons, and outbound references to catch 404s and redirect chains before users do.</p>
             </article>
             <article class="feature-card">
-              <span class="mega-icon">${icons.eye}</span>
+              <div class="feature-card-top">
+                <span class="feat-icon indigo">${icons.eye}</span>
+                <span class="tag-badge tag-info">WCAG 2.2</span>
+              </div>
               <h3>WCAG Accessibility Checks</h3>
               <p>Flags low text contrast, missing image alt attributes, skipped headings, and unlabeled interactive controls.</p>
             </article>
             <article class="feature-card">
-              <span class="mega-icon">${icons.chart}</span>
+              <div class="feature-card-top">
+                <span class="feat-icon amber">${icons.chart}</span>
+                <span class="tag-badge tag-warning">SEO &amp; Meta</span>
+              </div>
               <h3>Content &amp; SEO Quality</h3>
               <p>Verifies title tags, duplicate meta descriptions, canonical links, and missing OpenGraph metadata across routes.</p>
             </article>
             <article class="feature-card">
-              <span class="mega-icon">${icons.shield}</span>
+              <div class="feature-card-top">
+                <span class="feat-icon sky">${icons.shield}</span>
+                <span class="tag-badge tag-info">TLS &amp; Speed</span>
+              </div>
               <h3>Uptime, SSL &amp; Speed</h3>
-              <p>Tracks HTTP status codes, TLS validity, and response latency with historical scan logs and CSV/JSON exports.</p>
+              <p>Tracks HTTP status codes, TLS validity, and response latency with real trend telemetry and CSV/JSON exports.</p>
             </article>
             <article class="feature-card">
-              <span class="mega-icon">${icons.alert}</span>
+              <div class="feature-card-top">
+                <span class="feat-icon rose">${icons.alert}</span>
+                <span class="tag-badge tag-neutral">Workflow</span>
+              </div>
               <h3>Team Issue Triage</h3>
-              <p>Assign issues directly to Design, Dev, or Content, track status from Open to Resolved, and export reports.</p>
+              <p>Assign issues directly to Design, Dev, or Content, track status from Open to Resolved, and sync with Jira or Linear.</p>
             </article>
             <article class="feature-card">
-              <span class="mega-icon">${icons.server}</span>
+              <div class="feature-card-top">
+                <span class="feat-icon slate">${icons.server}</span>
+                <span class="tag-badge tag-neutral">REST API</span>
+              </div>
               <h3>Backend-Ready API Layer</h3>
               <p>Works standalone today and switches cleanly to your own Node, Python, or Go backend via one settings toggle.</p>
             </article>
@@ -507,28 +555,42 @@ function renderLanding() {
         </div>
       </section>
 
-      <section class="section section-white" id="how-it-works">
+      <section class="section section-dark" id="how-it-works">
         <div class="container">
           <div class="section-head">
+            <span class="section-eyebrow">3-Step Autopilot</span>
             <h2 class="section-title">How automated monitoring works</h2>
             <p class="section-desc">Set up continuous monitoring in under a minute with zero code changes on your target site.</p>
           </div>
           <div class="steps-grid">
             <div class="step-card">
-              <div class="step-num">1</div>
+              <div class="step-num">01</div>
               <h3 style="margin:0 0 8px;">Add URLs &amp; Schedule</h3>
-              <p style="margin:0;color:var(--muted);font-size:14px;">Sign up, add one or more domains, and choose your scan interval (Every 15m, Hourly, Daily, or Weekly).</p>
+              <p style="margin:0;font-size:14px;">Sign up free, add your domains, and run Manual checks or Daily, Hourly, and 15-min autopilot schedules.</p>
             </div>
             <div class="step-card">
-              <div class="step-num">2</div>
-              <h3 style="margin:0 0 8px;">Automated Checks Run</h3>
-              <p style="margin:0;color:var(--muted);font-size:14px;">Every scan validates HTTP health, broken links, accessibility rules, and metadata across key pages.</p>
+              <div class="step-num">02</div>
+              <h3 style="margin:0 0 8px;">Automated Checks Analyze</h3>
+              <p style="margin:0;font-size:14px;">Every scan validates HTTP health, broken links, WCAG contrast rules, and latency into live health trends.</p>
             </div>
             <div class="step-card">
-              <div class="step-num">3</div>
-              <h3 style="margin:0 0 8px;">Triage &amp; Resolve</h3>
-              <p style="margin:0;color:var(--muted);font-size:14px;">Inspect affected CSS selectors, assign fixes to the right teammate, and export clean JSON/CSV reports.</p>
+              <div class="step-num">03</div>
+              <h3 style="margin:0 0 8px;">Auto-Solve &amp; Sync</h3>
+              <p style="margin:0;font-size:14px;">Generate clean selector-level code diffs automatically and route tickets straight to Slack, GitHub, or Jira.</p>
             </div>
+          </div>
+
+          <div class="autofix-showcase">
+            <div>
+              <span class="tag-badge" style="background:rgba(76,235,103,0.16);color:#4ceb67;border-color:rgba(76,235,103,0.4);margin-bottom:10px;">Live Auto-Solve Output</span>
+              <h3 style="margin:0 0 8px;font-size:20px;color:#ffffff;">Exact CSS selectors &amp; ready-to-apply diffs</h3>
+              <p style="margin:0;font-size:14px;color:#cbd5e1;">No vague scores — SitePulse pinpoints the exact DOM selector and outputs the patch to resolve accessibility and link bugs fast.</p>
+            </div>
+            <div class="code-block" style="border:1px solid rgba(255,255,255,0.14);">- color: #64748b; /* Fail: 2.9:1 contrast */
++ color: #0f172a; /* Auto-Solved: WCAG AA 11.4:1 */
+
+- &lt;a href="/pricing-legacy"&gt;Pricing&lt;/a&gt;
++ &lt;a href="/pricing"&gt;Pricing&lt;/a&gt;</div>
           </div>
         </div>
       </section>
@@ -1102,22 +1164,34 @@ function renderDashboardOverview() {
 
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-label">Monitored Websites</div>
+        <div class="kpi-head">
+          <span class="kpi-label">Monitored Websites</span>
+          <span class="kpi-icon feat-icon emerald">${icons.globe}</span>
+        </div>
         <div class="kpi-value">${sites.length}</div>
         <div class="kpi-sub">${autoSitesCount} auto daily · ${manualSitesCount} manual</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Average Health Score</div>
+        <div class="kpi-head">
+          <span class="kpi-label">Average Health Score</span>
+          <span class="kpi-icon feat-icon indigo">${icons.shield}</span>
+        </div>
         <div class="kpi-value" style="color:${avgHealth >= 85 ? 'var(--success)' : 'var(--warning)'};">${avgHealth}%</div>
         <div class="kpi-sub">Across ${scoredSites.length} scanned sites</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Open Issues</div>
+        <div class="kpi-head">
+          <span class="kpi-label">Open Issues</span>
+          <span class="kpi-icon feat-icon ${openIssues.length ? 'amber' : 'emerald'}">${icons.alert}</span>
+        </div>
         <div class="kpi-value">${openIssues.length}</div>
         <div class="kpi-sub">${criticalCount} critical · ${autoSolvedIssues.length} auto-solved</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Total Scans Run</div>
+        <div class="kpi-head">
+          <span class="kpi-label">Total Scans Run</span>
+          <span class="kpi-icon feat-icon sky">${icons.clock}</span>
+        </div>
         <div class="kpi-value">${state.scans.length}</div>
         <div class="kpi-sub">Last scan: ${state.scans[0] ? formatTime(state.scans[0].createdAt) : 'None yet'}</div>
       </div>
