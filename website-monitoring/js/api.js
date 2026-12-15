@@ -13,6 +13,20 @@ const KEYS = {
   BACKEND_CFG: 'sitepulse_backend_cfg_v1'
 };
 
+// Strict Lemon Squeezy config for Website Monitoring ONLY (separate from PinSnap & AuditSnap)
+export const MONITORING_LS_CONFIG = {
+  storeId: '',
+  checkoutUrls: {
+    Pro: 'https://your-store.lemonsqueezy.com/checkout/buy/YOUR_MONITORING_PRO_VARIANT_ID',
+    Agency: 'https://your-store.lemonsqueezy.com/checkout/buy/YOUR_MONITORING_AGENCY_VARIANT_ID'
+  },
+  // Map ONLY Website Monitoring Lemon Squeezy numeric Product IDs here:
+  productPlans: {
+    YOUR_MONITORING_PRO_PRODUCT_ID: 'Pro',
+    YOUR_MONITORING_AGENCY_PRODUCT_ID: 'Agency'
+  }
+};
+
 export const PLAN_RULES = {
   Demo: { level: -1, maxSites: 3, label: 'Demo (Preview Only)' },
   Starter: { level: 0, maxSites: 3, label: 'Starter (Free)' },
@@ -1250,6 +1264,121 @@ export const api = {
         writeJson(KEYS.USERS, users);
       }
       const nextUser = { ...s.user, plan, isDemo: false };
+      writeJson(KEYS.SESSION, { ...s, user: nextUser });
+      return { user: nextUser, invoice };
+    },
+
+    async activateLicense(licenseKey) {
+      const s = assertWritableSession();
+      const key = String(licenseKey || '').trim();
+      if (!key) {
+        throw new Error('Please enter your Lemon Squeezy license key.');
+      }
+
+      const cfg = getBackendConfig();
+      if (cfg.mode === 'remote') {
+        const data = await remoteRequest('/billing/activate-license', {
+          method: 'POST',
+          body: JSON.stringify({ licenseKey: key })
+        });
+        if (!data || !data.user) {
+          throw new Error('Could not verify license key with server.');
+        }
+        writeJson(KEYS.SESSION, { ...s, user: data.user });
+        return data;
+      }
+
+      // Direct Lemon Squeezy License API activation in standalone Local Mode
+      let actData;
+      try {
+        const resp = await fetch('https://api.lemonsqueezy.com/v1/licenses/activate', {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded'
+          },
+          body: new URLSearchParams({
+            license_key: key,
+            instance_name: `Website Monitoring (${s.user.email})`
+          })
+        });
+        actData = await resp.json();
+      } catch {
+        throw new Error('Could not reach api.lemonsqueezy.com. Check your connection or switch to your PHP backend.');
+      }
+
+      if (!actData || !actData.activated) {
+        throw new Error(actData?.error || 'Invalid or already maxed Lemon Squeezy license key.');
+      }
+
+      const meta = actData.meta || {};
+      const productName = String(meta.product_name || '');
+      const productId = String(meta.product_id || '');
+      const reqStore = String(MONITORING_LS_CONFIG.storeId || '').trim();
+      const rejectAndDeactivate = async (msg) => {
+        if (actData.instance?.id) {
+          try {
+            await fetch('https://api.lemonsqueezy.com/v1/licenses/deactivate', {
+              method: 'POST',
+              headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+              body: new URLSearchParams({ license_key: key, instance_id: actData.instance.id })
+            });
+          } catch {
+            // Ignore cleanup failure
+          }
+        }
+        throw new Error(msg);
+      };
+
+      if (reqStore && !reqStore.startsWith('YOUR_') && String(meta.store_id || '') !== reqStore) {
+        await rejectAndDeactivate('This license key belongs to a different store.');
+      }
+
+      const lowerProd = productName.toLowerCase();
+      if (lowerProd.includes('pinsnap') || lowerProd.includes('auditsnap')) {
+        await rejectAndDeactivate(`This license key is for "${productName}", not Website Monitoring. Please enter your Website Monitoring key.`);
+      }
+
+      const configuredPlans = Object.entries(MONITORING_LS_CONFIG.productPlans || {})
+        .filter(([pid]) => pid && !pid.startsWith('YOUR_'));
+
+      let plan = 'Pro';
+      if (configuredPlans.length > 0) {
+        const matched = configuredPlans.find(([pid]) => String(pid) === productId);
+        if (!matched) {
+          await rejectAndDeactivate(`This license key belongs to "${productName || 'another product'}", not Website Monitoring.`);
+        }
+        plan = matched[1] === 'Agency' ? 'Agency' : 'Pro';
+      } else {
+        const metaText = `${productName} ${meta.variant_name || ''}`.toLowerCase();
+        plan = metaText.includes('agency') ? 'Agency' : 'Pro';
+      }
+      const pricing = PLAN_PRICING[plan];
+      const invoice = {
+        id: 'inv_ls_' + Date.now(),
+        plan,
+        cycle: 'license',
+        amount: pricing.monthly,
+        currency: 'USD',
+        cardBrand: 'Lemon Squeezy',
+        last4: key.replace(/[^A-Za-z0-9]/g, '').slice(-4).toUpperCase() || 'KEY',
+        holderName: actData.meta?.customer_email || s.user.email,
+        status: 'paid',
+        paidAt: new Date().toISOString()
+      };
+
+      const { db, bucket } = getUserBucket(s.user.id);
+      bucket.invoices.unshift(invoice);
+      writeJson(KEYS.DATA, db);
+
+      const users = readJson(KEYS.USERS, []);
+      const idx = users.findIndex((u) => u.id === s.user.id);
+      if (idx !== -1) {
+        users[idx].plan = plan;
+        users[idx].licenseKey = key;
+        writeJson(KEYS.USERS, users);
+      }
+      const nextUser = { ...s.user, plan, hasLicenseKey: true, isDemo: false };
       writeJson(KEYS.SESSION, { ...s, user: nextUser });
       return { user: nextUser, invoice };
     }

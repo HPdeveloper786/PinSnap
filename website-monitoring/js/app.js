@@ -1787,6 +1787,13 @@ function renderSettingsView() {
           })
           .join('')}
       </div>
+      <form id="settings-license-form" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+        <div class="form-group" style="flex:1 1 240px;">
+          <label class="form-label" for="settings-ls-key">Website Monitoring License Key (Pro or Agency — separate from PinSnap &amp; AuditSnap)</label>
+          <input id="settings-ls-key" type="text" class="form-input" placeholder="e.g. XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" ${isDemoUser() ? 'disabled' : ''} />
+        </div>
+        <button type="submit" class="btn btn-secondary btn-sm" ${isDemoUser() ? 'disabled' : ''}>Activate License Key →</button>
+      </form>
     </section>
 
     <section class="panel-card">
@@ -2192,6 +2199,12 @@ function renderModal() {
               <button type="button" class="btn btn-secondary btn-sm" data-close-modal>Cancel</button>
               <button type="submit" id="checkout-submit-btn" class="btn btn-primary btn-sm">Pay $${dueAmount} &amp; Activate ${esc(plan)}</button>
             </div>
+          </form>
+
+          <div class="auth-divider" style="margin:14px 0 10px;"><span>or unlock with a Lemon Squeezy License Key</span></div>
+          <form id="modal-license-form" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="modal-ls-key" type="text" class="form-input" style="flex:1 1 200px;" placeholder="Paste Lemon Squeezy license key..." required />
+            <button type="submit" class="btn btn-secondary btn-sm">Activate Key</button>
           </form>
         </div>
       </div>
@@ -3234,6 +3247,31 @@ document.addEventListener('submit', async (e) => {
       render();
     } catch (err) {
       handleActionError(err);
+    }
+    return;
+  }
+
+  if (e.target.id === 'settings-license-form' || e.target.id === 'modal-license-form') {
+    e.preventDefault();
+    const input = e.target.id === 'modal-license-form'
+      ? document.getElementById('modal-ls-key')
+      : document.getElementById('settings-ls-key');
+    const key = (input?.value || '').trim();
+    try {
+      const res = await api.billing.activateLicense(key);
+      state.user = res.user;
+      await refreshWorkspaceData();
+      state.modal = null;
+      showToast(`Lemon Squeezy key activated — ${res.user.plan} Plan unlocked!`);
+      render();
+    } catch (err) {
+      const errEl = document.getElementById('checkout-error');
+      if (e.target.id === 'modal-license-form' && errEl) {
+        errEl.textContent = err.message;
+        errEl.hidden = false;
+      } else {
+        handleActionError(err);
+      }
     }
   }
 });
