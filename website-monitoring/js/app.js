@@ -1,4 +1,4 @@
-import { api, getBackendConfig, saveBackendConfig, INTEGRATION_PROVIDERS, PLAN_RULES, PLAN_PRICING, canAccessTier } from './api.js';
+import { api, autoDetectRemoteBackend, getBackendConfig, saveBackendConfig, INTEGRATION_PROVIDERS, PLAN_RULES, PLAN_PRICING, canAccessTier } from './api.js';
 import { icons } from './icons.js';
 import { normalizeUrl, runLocalScanSimulation, getSuggestedAutoFix } from './scanner.js';
 
@@ -208,11 +208,15 @@ async function handleRoute() {
   render();
 }
 
-/* ---------- Shared Marketing Header (Matches Main Website) ---------- */
+/* ---------- Shared Marketing Header (Matches Main Website & Works Standalone on Custom Domain) ---------- */
 const IS_LOCAL_4173 = ['127.0.0.1', 'localhost'].includes(window.location.hostname) && window.location.port === '4173';
-const MAIN_SITE_BASE = IS_LOCAL_4173 ? 'http://127.0.0.1:4174/docs' : '..';
-const PINSNAP_PAGE = IS_LOCAL_4173 ? `${MAIN_SITE_BASE}/pinsnap.html` : `${MAIN_SITE_BASE}/index.html`;
-const AUDITSNAP_PAGE = IS_LOCAL_4173 ? `${MAIN_SITE_BASE}/index.html` : `${MAIN_SITE_BASE}/auditsnap.html`;
+const CONFIGURED_SITE_BASE = String(window.MONITORING_CONFIG?.mainSiteBase || '').trim().replace(/\/+$/, '');
+const MAIN_SITE_BASE = CONFIGURED_SITE_BASE || (IS_LOCAL_4173 ? 'http://127.0.0.1:4174/docs' : (window.location.pathname.includes('/website-monitoring/') ? '..' : ''));
+const HOME_PAGE = MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/products.html` : '#/';
+const TOUR_PAGE = MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/products.html#tour` : '#autofix-showcase';
+const BLOG_PAGE = MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/blog.html` : '#/login';
+const PINSNAP_PAGE = IS_LOCAL_4173 ? `${MAIN_SITE_BASE}/pinsnap.html` : (MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/index.html` : 'https://hpdeveloper786.github.io/PinSnap/');
+const AUDITSNAP_PAGE = IS_LOCAL_4173 ? `${MAIN_SITE_BASE}/index.html` : (MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/auditsnap.html` : 'https://hpdeveloper786.github.io/PinSnap/auditsnap.html');
 
 function renderMegaPanelMarkup() {
   const monHref = '#/dashboard';
@@ -269,13 +273,13 @@ function renderHeader() {
     <header class="site-header">
       <div class="container nav-bar">
         <div class="nav-left">
-          <a href="${MAIN_SITE_BASE}/products.html" class="brand-logo" aria-label="PinSnap & AuditSnap Home">
+          <a href="${HOME_PAGE}" class="brand-logo" aria-label="PinSnap & AuditSnap Home">
             <span class="brand-mark" aria-hidden="true">HP</span>
             <span>PinSnap &amp; AuditSnap</span>
           </a>
 
           <nav class="nav-links" aria-label="Primary navigation">
-            <a href="${MAIN_SITE_BASE}/products.html" class="nav-link">Home</a>
+            <a href="${HOME_PAGE}" class="nav-link">Home</a>
             <div class="nav-dropdown ${isProd ? 'is-open' : ''}">
               <button type="button" class="nav-trigger is-current" data-mega="product" aria-expanded="${isProd}" aria-controls="sitepulse-mega-panel">
                 <span>Product</span>
@@ -285,8 +289,8 @@ function renderHeader() {
                 ${renderMegaPanelMarkup()}
               </div>
             </div>
-            <a href="${MAIN_SITE_BASE}/blog.html" class="nav-link">Blog</a>
-            <a href="${MAIN_SITE_BASE}/products.html#tour" class="nav-link">Tour</a>
+            <a href="${BLOG_PAGE}" class="nav-link">Blog</a>
+            <a href="${TOUR_PAGE}" class="nav-link">Tour</a>
             <a href="#pricing-section" class="nav-link" data-scroll="pricing-section">Pricing</a>
           </nav>
         </div>
@@ -311,7 +315,7 @@ function renderHeader() {
 
       <div class="mobile-drawer ${state.mobileMenuOpen ? 'open' : ''}">
         <div class="mobile-drawer-item">
-          <a href="${MAIN_SITE_BASE}/products.html" class="mobile-nav-link">Home</a>
+          <a href="${HOME_PAGE}" class="mobile-nav-link">Home</a>
         </div>
         <div class="mobile-drawer-item">
           <button type="button" class="mobile-acc-btn" data-macc="product" aria-expanded="${state.mobileAccordion === 'product'}">
@@ -325,10 +329,10 @@ function renderHeader() {
           }
         </div>
         <div class="mobile-drawer-item">
-          <a href="${MAIN_SITE_BASE}/blog.html" class="mobile-nav-link">Blog</a>
+          <a href="${BLOG_PAGE}" class="mobile-nav-link">Blog</a>
         </div>
         <div class="mobile-drawer-item">
-          <a href="${MAIN_SITE_BASE}/products.html#tour" class="mobile-nav-link">Tour</a>
+          <a href="${TOUR_PAGE}" class="mobile-nav-link">Tour</a>
         </div>
         <div class="mobile-drawer-item">
           <a href="#pricing-section" class="mobile-nav-link" data-scroll="pricing-section">Pricing</a>
@@ -664,16 +668,16 @@ function renderLanding() {
           <span>PinSnap &amp; AuditSnap</span>
         </div>
         <div class="footer-links">
-          <a href="${MAIN_SITE_BASE}/products.html">Home</a>
+          <a href="${HOME_PAGE}">Home</a>
           <a href="${PINSNAP_PAGE}">PinSnap</a>
           <a href="${AUDITSNAP_PAGE}">AuditSnap</a>
           <a href="#/">Monitoring</a>
-          <a href="${MAIN_SITE_BASE}/blog.html">Blog</a>
+          <a href="${BLOG_PAGE}">Blog</a>
           <a href="#pricing-section" data-scroll="pricing-section">Pricing</a>
           <a href="#/login">Log in</a>
           <a href="#/signup">Sign up</a>
         </div>
-        <div>Backend-ready frontend · Standalone Mode</div>
+        <div>${getBackendConfig().mode === 'remote' ? 'Connected to PHP Live Backend' : 'Standalone Mode'}</div>
       </div>
     </footer>
   `;
@@ -2237,8 +2241,9 @@ function renderModal() {
   if (state.modal.type === 'oauth') {
     const prov = state.modal.provider === 'github' ? 'github' : 'google';
     const isGitHub = prov === 'github';
+    const isSignup = state.modal.mode === 'signup';
     const provTitle = isGitHub ? 'GitHub' : 'Google';
-    const accounts = api.auth.getOAuthAccounts(prov);
+    const accounts = isSignup ? [] : api.auth.getOAuthAccounts(prov);
     const defaultName = isGitHub ? 'GitHub Developer' : 'Google Workspace User';
     const defaultEmail = isGitHub ? 'dev@users.noreply.github.com' : 'you@gmail.com';
     return `
@@ -2248,13 +2253,13 @@ function renderModal() {
             <div style="display:flex;align-items:center;gap:10px;">
               ${isGitHub ? icons.github : icons.google}
               <h2 id="oauth-modal-title" style="margin:0;font-size:18px;font-weight:800;">
-                ${state.modal.mode === 'signup' ? `Sign up with ${provTitle}` : `Continue with ${provTitle}`}
+                ${isSignup ? `Sign up with ${provTitle}` : `Continue with ${provTitle}`}
               </h2>
             </div>
             <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close modal">${icons.close}</button>
           </div>
           <p style="margin:0 0 14px;font-size:13.5px;color:var(--muted);">
-            ${accounts.length ? `Choose a saved ${provTitle} account or enter account details below to ${state.modal.mode === 'signup' ? 'create a Starter (Free) workspace' : 'sign in'}.` : `Enter your ${provTitle} account details below to ${state.modal.mode === 'signup' ? 'create a Starter (Free) workspace' : 'sign in'}.`}
+            ${accounts.length ? `Choose your saved ${provTitle} account or enter a new account below.` : `Enter your ${provTitle} account details below to ${isSignup ? 'create a Starter (Free) workspace' : 'sign in'}.`}
           </p>
           ${
             accounts.length
@@ -2262,13 +2267,16 @@ function renderModal() {
                   ${accounts
                     .map(
                       (acc) => `
-                    <button type="button" class="oauth-account-btn" data-oauth-pick-email="${esc(acc.email)}" data-oauth-pick-name="${esc(acc.name)}" data-oauth-pick-handle="${esc(acc.oauthHandle || '')}" data-oauth-prov="${prov}">
-                      <div>
-                        <strong style="display:block;font-size:14px;">${esc(acc.name)}</strong>
-                        <span style="font-size:12.5px;color:var(--muted);">${esc(acc.email)}${acc.oauthHandle ? ` · @${esc(acc.oauthHandle)}` : ''}</span>
-                      </div>
-                      <span class="tag-badge tag-info">${esc(acc.plan)}</span>
-                    </button>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <button type="button" class="oauth-account-btn" style="flex:1;" data-oauth-pick-email="${esc(acc.email)}" data-oauth-pick-name="${esc(acc.name)}" data-oauth-pick-handle="${esc(acc.oauthHandle || '')}" data-oauth-prov="${prov}">
+                        <div>
+                          <strong style="display:block;font-size:14px;">${esc(acc.name)}</strong>
+                          <span style="font-size:12.5px;color:var(--muted);">${esc(acc.email)}${acc.oauthHandle ? ` · @${esc(acc.oauthHandle)}` : ''}</span>
+                        </div>
+                        <span class="tag-badge tag-info">${esc(acc.plan)}</span>
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-sm" data-oauth-remove-email="${esc(acc.email)}" aria-label="Remove saved account ${esc(acc.email)}" title="Remove saved account">✕</button>
+                    </div>
                   `
                     )
                     .join('')}
@@ -2502,11 +2510,34 @@ document.addEventListener('click', async (e) => {
     const provider = oauthBtn.getAttribute('data-oauth-provider');
     const mode = state.route === '#/signup' ? 'signup' : 'login';
     const cfg = getBackendConfig();
+    const cleanReturn = `${window.location.origin}${window.location.pathname}`;
+    const googleClientId = String(window.MONITORING_CONFIG?.googleClientId || '').trim();
+
     if (cfg.mode === 'remote') {
-      const base = cfg.baseUrl.replace(/\/+$/, '');
-      window.location.href = `${base}/auth/oauth/${provider}?returnTo=${encodeURIComponent(window.location.href)}`;
+      const status = await api.auth.getOAuthProvidersStatus();
+      if (status?.[provider]?.configured) {
+        saveOAuthContext({ mode });
+        const base = cfg.baseUrl.replace(/\/+$/, '');
+        window.location.href = `${base}/auth/oauth/${provider}?returnTo=${encodeURIComponent(cleanReturn)}`;
+        return;
+      }
+    }
+
+    if (provider === 'google' && googleClientId && !googleClientId.startsWith('YOUR_')) {
+      const nonce = 'g_' + Math.random().toString(36).slice(2) + Date.now();
+      saveOAuthContext({ mode, googleNonce: nonce });
+      const params = new URLSearchParams({
+        client_id: googleClientId,
+        redirect_uri: cleanReturn,
+        response_type: 'token',
+        scope: 'openid email profile',
+        prompt: 'select_account',
+        state: nonce
+      });
+      window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
       return;
     }
+
     state.modal = { type: 'oauth', provider, mode };
     render();
     setTimeout(() => document.getElementById('oauth-name')?.focus(), 20);
@@ -2525,6 +2556,13 @@ document.addEventListener('click', async (e) => {
     } catch (err) {
       handleActionError(err);
     }
+    return;
+  }
+
+  const oauthRemove = e.target.closest('[data-oauth-remove-email]');
+  if (oauthRemove) {
+    api.auth.removeOAuthAccount(oauthRemove.getAttribute('data-oauth-remove-email'));
+    render();
     return;
   }
 
@@ -3215,6 +3253,11 @@ document.addEventListener('submit', async (e) => {
         cycle,
         payment: { holderName, cardNumber, expiry, cvc }
       });
+      if (result.redirectCheckoutUrl) {
+        showToast(`Opening Lemon Squeezy checkout for ${plan} Plan...`, 'info');
+        window.open(result.redirectCheckoutUrl, '_blank', 'noopener');
+        return;
+      }
       state.user = result.user;
       await refreshWorkspaceData();
       state.modal = null;
@@ -3276,6 +3319,101 @@ document.addEventListener('submit', async (e) => {
   }
 });
 
+const OAUTH_CTX_KEY = 'sitepulse_oauth_ctx_v1';
+
+function saveOAuthContext(extra = {}) {
+  try {
+    sessionStorage.setItem(OAUTH_CTX_KEY, JSON.stringify({
+      pendingScanUrl: state.pendingScanUrl,
+      pendingPlan: state.pendingPlan,
+      redirectAfterAuth: state.redirectAfterAuth,
+      ...extra
+    }));
+  } catch {
+    // Ignore storage restriction
+  }
+}
+
+function popOAuthContext() {
+  try {
+    const raw = sessionStorage.getItem(OAUTH_CTX_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(OAUTH_CTX_KEY);
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+async function consumeOAuthReturn() {
+  const hash = window.location.hash || '';
+  if (!hash || hash.startsWith('#/')) return false;
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const oauthErr = params.get('oauth_error');
+  const authToken = params.get('auth_token');
+  const accessToken = params.get('access_token');
+
+  if (!oauthErr && !authToken && !accessToken) return false;
+
+  const ctx = popOAuthContext();
+  if (ctx) {
+    if (ctx.pendingScanUrl) state.pendingScanUrl = ctx.pendingScanUrl;
+    if (ctx.pendingPlan) state.pendingPlan = ctx.pendingPlan;
+    if (ctx.redirectAfterAuth) state.redirectAfterAuth = ctx.redirectAfterAuth;
+  }
+
+  try {
+    if (oauthErr) {
+      history.replaceState(null, '', `${window.location.pathname}#/login`);
+      showToast(oauthErr, 'error');
+      return false;
+    }
+
+    if (authToken) {
+      const user = await api.auth.completeRemoteToken(authToken);
+      const prov = params.get('oauth_provider') === 'github' ? 'GitHub' : 'Google';
+      const isNew = params.get('oauth_new') === '1';
+      history.replaceState(null, '', `${window.location.pathname}#/dashboard`);
+      await completeAuthRedirect(user, isNew, prov);
+      return true;
+    }
+
+    if (accessToken) {
+      const returnedState = params.get('state') || '';
+      if (!ctx || !ctx.googleNonce || ctx.googleNonce !== returnedState) {
+        throw new Error('Google sign-in state mismatch. Please try again.');
+      }
+      const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      const profile = await res.json();
+      if (!res.ok || !profile.email) {
+        throw new Error('Could not read your Google account email.');
+      }
+      const authRes = await api.auth.oauthContinue({
+        provider: 'google',
+        mode: ctx.mode || 'login',
+        name: profile.name || profile.given_name || profile.email.split('@')[0],
+        email: profile.email
+      });
+      history.replaceState(null, '', `${window.location.pathname}#/dashboard`);
+      await completeAuthRedirect(authRes.user, authRes.isNew, 'Google');
+      return true;
+    }
+  } catch (err) {
+    history.replaceState(null, '', `${window.location.pathname}#/login`);
+    showToast(err.message || 'OAuth login failed.', 'error');
+  }
+  return false;
+}
+
 window.addEventListener('hashchange', handleRoute);
 setInterval(runDueAutoCycleSilently, 30000);
-handleRoute();
+(async () => {
+  await autoDetectRemoteBackend();
+  const handledOAuth = await consumeOAuthReturn();
+  if (!handledOAuth) {
+    state.user = await api.auth.refreshMe();
+    handleRoute();
+  }
+})();

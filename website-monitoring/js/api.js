@@ -152,10 +152,19 @@ async function hashPassword(password) {
   return 'fb_' + (h >>> 0).toString(16);
 }
 
-function defaultBackendConfig() {
+function getRuntimeSiteConfig() {
+  const w = typeof window !== 'undefined' ? window.MONITORING_CONFIG : null;
   return {
-    mode: 'local', // 'local' | 'remote'
-    baseUrl: 'http://localhost:8000/api'
+    apiMode: w?.apiMode || 'auto',
+    apiBaseUrl: String(w?.apiBaseUrl || '/api').trim().replace(/\/+$/, '') || '/api'
+  };
+}
+
+function defaultBackendConfig() {
+  const rt = getRuntimeSiteConfig();
+  return {
+    mode: rt.apiMode === 'remote' ? 'remote' : 'local',
+    baseUrl: rt.apiBaseUrl
   };
 }
 
@@ -164,15 +173,63 @@ export function getBackendConfig() {
 }
 
 export function saveBackendConfig(cfg) {
+  const rt = getRuntimeSiteConfig();
   const next = {
     mode: cfg.mode === 'remote' ? 'remote' : 'local',
-    baseUrl: String(cfg.baseUrl || '').trim().replace(/\/+$/, '') || 'http://localhost:8000/api'
+    baseUrl: String(cfg.baseUrl || '').trim().replace(/\/+$/, '') || rt.apiBaseUrl
   };
   writeJson(KEYS.BACKEND_CFG, next);
   return next;
 }
 
+export async function autoDetectRemoteBackend() {
+  const manual = readJson(KEYS.BACKEND_CFG, null);
+  if (manual && manual.mode) return getBackendConfig();
+
+  const rt = getRuntimeSiteConfig();
+  if (rt.apiMode === 'local') return saveBackendConfig({ mode: 'local', baseUrl: rt.apiBaseUrl });
+  if (rt.apiMode === 'remote') return saveBackendConfig({ mode: 'remote', baseUrl: rt.apiBaseUrl });
+
+  // Skip auto-probe on static Node preview (4173) or GitHub Pages to avoid unnecessary 404s
+  const host = window.location.hostname || '';
+  const isStaticDev = (['127.0.0.1', 'localhost'].includes(host) && window.location.port === '4173') || host.endsWith('.github.io');
+  if (isStaticDev) return getBackendConfig();
+
+  try {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 2200) : null;
+    const res = await fetch(`${rt.apiBaseUrl}/health`, { signal: ctrl?.signal });
+    if (timer) clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json().catch(() => null);
+      if (data && data.ok) {
+        return saveBackendConfig({ mode: 'remote', baseUrl: rt.apiBaseUrl });
+      }
+    }
+  } catch {
+    // Stay in standalone local mode if PHP backend is not mounted
+  }
+  return getBackendConfig();
+}
+
+const QA_CLEANUP_EMAILS = new Set([
+  'alex.google.qa@gmail.com',
+  'qa.mobile.oauth@gmail.com',
+  'alexdevqa@users.noreply.github.com',
+  'alexdevqa2@users.noreply.github.com',
+  'qa-tester-20261215@example.com'
+]);
+
+function purgeQaLeftovers() {
+  const users = readJson(KEYS.USERS, []);
+  const filtered = users.filter((u) => !QA_CLEANUP_EMAILS.has(String(u.email || '').toLowerCase()));
+  if (filtered.length !== users.length) {
+    writeJson(KEYS.USERS, filtered);
+  }
+}
+
 async function ensureSeedData() {
+  purgeQaLeftovers();
   const users = readJson(KEYS.USERS, []);
   const existingIdx = users.findIndex((u) => u.email === 'demo@sitepulse.io');
   if (existingIdx === -1) {
@@ -498,9 +555,13 @@ async function remoteRequest(path, options = {}) {
   };
   if (session && session.token) {
     headers.Authorization = `Bearer ${session.token}`;
+    headers['X-Auth-Token'] = session.token;
   }
   const res = await fetch(`${cfg.baseUrl}${path}`, { ...options, headers });
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && session) {
+    localStorage.removeItem(KEYS.SESSION);
+  }
   if (!res.ok) {
     throw new Error(data.message || `Request failed (${res.status})`);
   }
@@ -593,6 +654,7 @@ export const api = {
     },
 
     getOAuthAccounts(provider) {
+      purgeQaLeftovers();
       const users = readJson(KEYS.USERS, []);
       return users
         .filter((u) => !u.isDemo && u.email !== 'demo@sitepulse.io' && ((Array.isArray(u.providers) && u.providers.includes(provider)) || u.authProvider === provider))
@@ -603,6 +665,12 @@ export const api = {
           plan: u.plan || 'Starter',
           oauthHandle: u.oauthHandle || ''
         }));
+    },
+
+    removeOAuthAccount(email) {
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const users = readJson(KEYS.USERS, []).filter((u) => u.email !== cleanEmail);
+      writeJson(KEYS.USERS, users);
     },
 
     async oauthContinue({ provider, mode = 'login', name = '', email = '', handle = '' }) {
@@ -693,6 +761,45 @@ export const api = {
       if (!s || !s.user) return null;
       const isDemo = Boolean(s.user.isDemo || s.user.email === 'demo@sitepulse.io' || s.user.plan === 'Demo');
       return { ...s.user, isDemo, plan: isDemo ? 'Demo' : (s.user.plan || 'Starter') };
+    },
+
+    async refreshMe() {
+      const cfg = getBackendConfig();
+      const s = getCurrentSession();
+      if (cfg.mode !== 'remote' || !s || !s.token) return this.getSessionUser();
+      try {
+        const data = await remoteRequest('/auth/me');
+        if (data && data.user) {
+          writeJson(KEYS.SESSION, { ...s, user: data.user });
+          return data.user;
+        }
+      } catch {
+        // Invalid/expired remote session cleared inside remoteRequest
+      }
+      return this.getSessionUser();
+    },
+
+    async completeRemoteToken(token) {
+      const cleanToken = String(token || '').trim();
+      if (!cleanToken) throw new Error('Missing OAuth session token.');
+      writeJson(KEYS.SESSION, { user: null, token: cleanToken });
+      const data = await remoteRequest('/auth/me');
+      if (!data || !data.user) {
+        localStorage.removeItem(KEYS.SESSION);
+        throw new Error('Could not load authenticated profile.');
+      }
+      writeJson(KEYS.SESSION, { user: data.user, token: cleanToken });
+      return data.user;
+    },
+
+    async getOAuthProvidersStatus() {
+      const cfg = getBackendConfig();
+      if (cfg.mode !== 'remote') return { google: { configured: false }, github: { configured: false } };
+      try {
+        return await remoteRequest('/auth/oauth/providers');
+      } catch {
+        return { google: { configured: false }, github: { configured: false } };
+      }
     },
 
     async updateProfile({ name }) {
@@ -1111,6 +1218,9 @@ export const api = {
 
     async test(providerId) {
       const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest(`/integrations/${providerId}/test`, { method: 'POST' });
+      }
       const { db, bucket } = getUserBucket(s.user.id);
       const integ = bucket.integrations.find((i) => i.provider === providerId);
       if (!integ) throw new Error('Connect this integration first before testing.');
@@ -1213,23 +1323,16 @@ export const api = {
         throw new Error('Invalid billing cycle.');
       }
 
-      const verifiedCard = validatePaymentDetails(payment);
+      const verifiedCard = getBackendConfig().mode === 'remote' ? null : validatePaymentDetails(payment);
       const cfg = getBackendConfig();
       if (cfg.mode === 'remote') {
         const data = await remoteRequest('/billing/checkout', {
           method: 'POST',
-          body: JSON.stringify({
-            plan,
-            cycle,
-            payment: {
-              holderName: verifiedCard.holderName,
-              brand: verifiedCard.brand,
-              last4: verifiedCard.last4,
-              expMonth: verifiedCard.expMonth,
-              expYear: verifiedCard.expYear
-            }
-          })
+          body: JSON.stringify({ plan, cycle })
         });
+        if (data && data.checkoutUrl) {
+          return { redirectCheckoutUrl: data.checkoutUrl, message: data.message };
+        }
         if (!data || !data.invoice || data.invoice.status !== 'paid' || !data.user) {
           throw new Error('Payment confirmation from billing server failed.');
         }
