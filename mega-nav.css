@@ -4,16 +4,132 @@
   top: 0;
   z-index: 80;
   width: 100%;
-  background: rgba(255, 255, 255, 0.97);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border-bottom: 1px solid rgba(226, 232, 240, 0.85);
   font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  transition: box-shadow 0.22s ease;
+  transition: box-shadow 0.22s ease, background 0.22s ease, border-color 0.22s ease;
 }
 
 .site-nav.is-scrolled {
+  background: rgba(255, 255, 255, 0.97);
+  border-bottom-color: rgba(203, 213, 225, 0.9);
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+}
+
+/* Dark Obsidian Navbar Harmony for PinSnap Dark Theme */
+body.theme-obsidian .site-nav {
+  background: rgba(9, 9, 13, 0.86);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+body.theme-obsidian .site-nav.is-scrolled {
+  background: rgba(9, 9, 13, 0.94);
+  border-bottom-color: rgba(250, 204, 21, 0.22);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+body.theme-obsidian .site-brand,
+body.theme-obsidian .site-brand:hover {
+  color: #f8fafc;
+}
+
+body.theme-obsidian .site-nav-link,
+body.theme-obsidian .site-nav-trigger {
+  color: #cbd5e1;
+}
+
+body.theme-obsidian .site-nav-link:hover,
+body.theme-obsidian .site-nav-trigger:hover,
+body.theme-obsidian .site-nav-dropdown.is-open .site-nav-trigger {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+body.theme-obsidian .site-nav-link.is-current,
+body.theme-obsidian .site-nav-trigger.is-current {
+  background: rgba(250, 204, 21, 0.14);
+  color: #fde047;
+}
+
+body.theme-obsidian .site-nav-toggle {
+  background: #14141b;
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+}
+
+body.theme-obsidian .site-nav-cta {
+  background: linear-gradient(135deg, #fde047, #facc15);
+  color: #09090b;
+  box-shadow: 0 8px 20px rgba(250, 204, 21, 0.22);
+}
+
+body.theme-obsidian .site-nav-cta:hover {
+  background: linear-gradient(135deg, #fef08a, #fde047);
+  color: #09090b;
+  box-shadow: 0 12px 26px rgba(250, 204, 21, 0.32);
+}
+
+body.theme-obsidian .mega-panel {
+  background: #14141b;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 32px 72px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(250, 204, 21, 0.08);
+}
+
+body.theme-obsidian .mega-col-products {
+  background: #14141b;
+}
+
+body.theme-obsidian .mega-col-integrations {
+  background: #101016;
+  border-left-color: rgba(255, 255, 255, 0.1);
+}
+
+body.theme-obsidian .mega-label {
+  color: #94a3b8;
+}
+
+body.theme-obsidian .mega-product-card {
+  color: #f8fafc;
+}
+
+body.theme-obsidian .mega-product-card:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+body.theme-obsidian .mega-product-card.is-current {
+  background: rgba(250, 204, 21, 0.1);
+  border-color: rgba(250, 204, 21, 0.32);
+}
+
+body.theme-obsidian .mega-product-desc,
+body.theme-obsidian .mega-int-sub {
+  color: #a1a1aa;
+}
+
+body.theme-obsidian .mega-int-item {
+  color: #e4e4e7;
+}
+
+body.theme-obsidian .mega-int-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+body.theme-obsidian .mega-mini-chip {
+  background: #1c1c26;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e4e4e7;
+}
+
+body.theme-obsidian .mega-mini-chip:hover {
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #fde047;
+}
+
+body.theme-obsidian .mega-view-all {
+  color: #fde047;
 }
 
 .site-nav-inner {
@@ -382,13 +498,13 @@
   gap: 6px;
   font-size: 13px;
   font-weight: 700;
-  color: #059669;
+  color: #047857;
   padding: 6px;
   text-decoration: none;
 }
 
 .mega-view-all:hover {
-  color: #047857;
+  color: #065f46;
   text-decoration: underline;
 }
 
@@ -433,11 +549,11 @@
 }
 
 .site-nav-cta:hover {
-  background: #059669;
+  background: #047857;
   color: #ffffff;
   text-decoration: none;
   transform: translateY(-1px);
-  box-shadow: 0 10px 22px rgba(5, 150, 105, 0.24);
+  box-shadow: 0 10px 22px rgba(4, 120, 87, 0.28);
 }
 
 @media (max-width: 920px) {
@@ -543,6 +659,17 @@
   .site-nav-cta {
     width: 100%;
     min-height: 44px;
+  }
+
+  body.theme-obsidian .site-nav-menu {
+    background: #0e0e14;
+    border-bottom-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.72);
+  }
+
+  body.theme-obsidian .mega-col-integrations,
+  body.theme-obsidian .site-nav-actions {
+    border-top-color: rgba(255, 255, 255, 0.1);
   }
 }
 

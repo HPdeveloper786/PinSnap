@@ -1882,8 +1882,9 @@ tr:last-child td {
 }
 
 .inline-health-track {
+  display: block;
   flex: 1;
-  min-width: 48px;
+  min-width: 54px;
   height: 7px;
   border-radius: 999px;
   background: var(--surface-subtle);
@@ -1891,6 +1892,7 @@ tr:last-child td {
 }
 
 .inline-health-fill {
+  display: block;
   height: 100%;
   border-radius: 999px;
 }
