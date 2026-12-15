@@ -1251,6 +1251,8 @@ textarea {
 }
 
 .auth-panel {
+  min-width: 0;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1262,6 +1264,7 @@ textarea {
 
 .auth-card {
   width: 100%;
+  min-width: 0;
   max-width: 440px;
   background: var(--surface);
   border: 1.5px solid var(--border);
@@ -1303,10 +1306,103 @@ textarea {
 
 .auth-card {
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+}
+
+.oauth-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.oauth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.oauth-btn:hover {
+  transform: translateY(-1px);
+  border-color: #94a3b8;
+  background: #f8fafc;
+  box-shadow: var(--shadow-sm);
+}
+
+.oauth-btn.github {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.oauth-btn.github:hover {
+  background: #1e293b;
+  border-color: #1e293b;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.oauth-account-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.oauth-account-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.oauth-account-btn:hover {
+  border-color: var(--accent-dark);
+  background: var(--accent-soft);
+}
+
+@media (max-width: 520px) {
+  .oauth-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 .auth-aside {
@@ -2010,7 +2106,7 @@ tr:last-child td {
   .auth-shell,
   .dash-two-col,
   .autofix-showcase {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .auth-aside {
@@ -2294,7 +2390,19 @@ tr:last-child td {
   }
 
   .auth-panel {
-    padding: 24px 16px;
+    padding: 20px 14px;
+  }
+
+  .auth-card {
+    padding: 20px 16px;
+    border-radius: 18px;
+  }
+
+  .auth-card .btn,
+  .oauth-btn {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.3;
   }
 
   .toast-root {

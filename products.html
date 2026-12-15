@@ -87,18 +87,27 @@
 
   <header class="hero">
     <div class="container">
-      <div class="hero-pill">3 Lightweight Agency Tools &bull; Visual QA, Site Audits &amp; Auto Monitoring</div>
-      <h1>Visual Bug Feedback &amp; <span class="hl-emerald">1-Click Site Audits</span> Without $99/mo Bloat</h1>
+      <div class="hero-pill">
+        <span class="pill-pulse" aria-hidden="true"></span>
+        <span>3 Lightweight Agency Tools &bull; Visual QA, Site Audits &amp; Auto Monitoring</span>
+      </div>
+      <h1>Visual Bug Feedback, <span class="hl-gradient">1-Click Site Audits</span> &amp; Auto Monitoring &mdash; Without <span class="hl-yellow">$99/mo</span> Bloat</h1>
       <p class="lead">
         Win clients with <strong>AuditSnap</strong>, ship pixel-perfect QA with <strong>PinSnap</strong>, and catch post-launch regressions automatically with <strong>Website Monitoring</strong>.
       </p>
       <div class="hero-ctas">
-        <a class="btn btn-yellow" href="#bundle">Get Agency Bundle â€” $89 Lifetime</a>
-        <a class="btn btn-outline-dark" href="#features">Explore Deep-Dive Features</a>
+        <a class="btn btn-yellow" href="#bundle">Get Agency Bundle &mdash; $89 Lifetime</a>
+        <a class="btn btn-outline-dark" href="#suite">Explore 3-Product Suite</a>
+        <a class="btn btn-outline-dark" href="http://127.0.0.1:4173/#/">Launch Monitoring Workspace &rarr;</a>
       </div>
 
       <!-- Marker.io-Style Interactive 5-Tab Product Tour -->
       <div class="tour-shell" id="tour">
+        <div class="tour-chrome" aria-hidden="true">
+          <span class="ui-dots"><i></i><i></i><i></i></span>
+          <span class="tour-chrome-url">app.hp-suite.dev/live-workspace &mdash; QA &amp; Site Audit Preview</span>
+          <span class="tour-chrome-badge">Interactive Tour</span>
+        </div>
         <div class="tour-tabs tabs-5" role="tablist" aria-label="Interactive product tour">
           <button type="button" class="tour-tab is-active" data-tour="0" role="tab" aria-selected="true">
             <span class="tour-tab-num">01 &bull; PinSnap</span>
@@ -157,27 +166,101 @@ Origin: https://staging.client-site.com</div>
           </div>
         </div>
       </div>
+
+      <div class="hero-metrics reveal" aria-label="Suite key highlights">
+        <div class="hero-metric-card">
+          <strong>18-Point Scan</strong>
+          <span>SEO, speed &amp; a11y scored in 1 click</span>
+        </div>
+        <div class="hero-metric-card">
+          <strong>activeTab Only</strong>
+          <span>Zero background spying on client logins</span>
+        </div>
+        <div class="hero-metric-card">
+          <strong>10 Pages Free</strong>
+          <span>Scheduled monitoring &amp; auto-triage</span>
+        </div>
+        <div class="hero-metric-card">
+          <strong>$0 / Client Seat</strong>
+          <span>Zero-login client portals &amp; webhooks</span>
+        </div>
+      </div>
     </div>
   </header>
 
-  <section class="strip">
-    <div class="container strip-grid">
-      <div class="strip-item">
-        <strong>01. Win Prospects (AuditSnap)</strong>
-        <span>Run a 1-click audit &amp; send a white-label pitch report.</span>
-      </div>
-      <div class="strip-item">
-        <strong>02. Build &amp; QA (PinSnap)</strong>
-        <span>Pin visual fixes with console/XHR errors on localhost &amp; staging.</span>
-      </div>
-      <div class="strip-item">
-        <strong>03. Sign Off Without Accounts</strong>
-        <span>Clients review live links &amp; mark pins Resolved with zero login.</span>
+  <!-- 3-Card Flagship Suite Bento Showcase -->
+  <section class="suite-section" id="suite">
+    <div class="container">
+      <div class="section-eyebrow reveal">Complete Agency Toolkit</div>
+      <h2 class="section-title reveal">One Lightweight Suite. Three Focused Workflows.</h2>
+      <p class="section-sub reveal">Use each product standalone with generous daily free tiers, or bundle everything to save $19 forever.</p>
+
+      <div class="suite-grid reveal">
+        <article class="suite-card pinsnap">
+          <div class="suite-card-head">
+            <span class="suite-icon pinsnap" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+            </span>
+            <span class="suite-quota">Free: 5 Pins / Day</span>
+          </div>
+          <h3>PinSnap</h3>
+          <p>Visual bug reporting &amp; annotated client QA directly on staging and <code>localhost</code>.</p>
+          <div class="suite-mini-preview">
+            <div class="suite-mini-row">
+              <span>#1 Checkout CTA Shift</span>
+              <span style="color:#facc15;font-family:var(--font-mono);font-size:11px;">POST 500</span>
+            </div>
+            <span style="color:#94a3b8;font-size:12px;">CSS selector, arrow markup, PII blur &amp; console errors attached.</span>
+          </div>
+          <a class="btn btn-yellow" href="index.html">Explore PinSnap &rarr;</a>
+        </article>
+
+        <article class="suite-card auditsnap">
+          <div class="suite-card-head">
+            <span class="suite-icon auditsnap" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
+            </span>
+            <span class="suite-quota">Free: 1 Audit / Day</span>
+          </div>
+          <h3>AuditSnap</h3>
+          <p>Run 18-point SEO, speed &amp; trust scans and export white-label client pitch reports.</p>
+          <div class="suite-mini-preview">
+            <div class="suite-mini-row">
+              <span>apex-client.com</span>
+              <span style="background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:9999px;font-size:11px;">93 / 100 (A+)</span>
+            </div>
+            <span style="color:#475569;font-size:12px;">Includes branded agency HTML/PDF report &amp; custom cold email pitch.</span>
+          </div>
+          <a class="btn btn-emerald" href="auditsnap.html">Explore AuditSnap &rarr;</a>
+        </article>
+
+        <article class="suite-card monitoring">
+          <div class="suite-card-head">
+            <span class="suite-icon monitoring" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" /></svg>
+            </span>
+            <span class="suite-quota">New &bull; 10 Pages Free</span>
+          </div>
+          <h3>Website Monitoring</h3>
+          <p>Scheduled post-launch scans catching low contrast, missing alts, broken links &amp; content bugs.</p>
+          <div class="suite-mini-preview">
+            <div class="suite-mini-row">
+              <span>Auto-Daily Triage</span>
+              <span style="color:#4338ca;font-size:11px;">24/7 Checks</span>
+            </div>
+            <div class="role-chip-row">
+              <span class="role-chip design">Design</span>
+              <span class="role-chip dev">Dev</span>
+              <span class="role-chip content">Content</span>
+            </div>
+          </div>
+          <a class="btn btn-dark" href="http://127.0.0.1:4173/#/">Open Website Monitoring &rarr;</a>
+        </article>
       </div>
     </div>
   </section>
 
-  <!-- Alternating Deep-Dive Sections (Marker.io style) -->
+  <!-- Alternating Deep-Dive Sections -->
   <section class="section section-white" id="features">
     <div class="container">
       <div class="section-eyebrow reveal">Product Deep-Dive</div>
@@ -198,6 +281,10 @@ Origin: https://staging.client-site.com</div>
           <a class="btn btn-outline" href="index.html">Explore PinSnap Features &rarr;</a>
         </div>
         <div class="split-media dark-frame">
+          <div class="ui-frame-bar">
+            <div class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span>PinSnap Visual Inspector</span>
+          </div>
           <div class="pin-demo-box">
             <div style="display:flex;align-items:center;margin-bottom:10px;">
               <span class="pin-dot-badge">1</span>
@@ -224,7 +311,10 @@ Viewport: 1024x768 &bull; Annotated PNG Ready</div>
           <a class="btn btn-outline" href="index.html#pricing">Compare PinSnap Plans &rarr;</a>
         </div>
         <div class="split-media dark-frame">
-          <div style="font-size:12px;font-weight:700;color:#38bdf8;margin-bottom:8px;">AUTO-CAPTURED RUNTIME TELEMETRY</div>
+          <div class="ui-frame-bar">
+            <div class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span style="color:#38bdf8;font-weight:700;">MAIN World Runtime Hook</span>
+          </div>
           <div class="visual-code">GET 404 https://staging.app/api/pricing (184ms)
 POST 500 https://staging.app/api/checkout (412ms)
 console.error: Timed out waiting for session
@@ -249,6 +339,10 @@ viewport: 1440x900 (DPR 2) &bull; Chrome MV3</div>
           </div>
         </div>
         <div class="split-media">
+          <div class="ui-frame-bar">
+            <div class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span>White-Label Audit Report</span>
+          </div>
           <div class="visual-row">
             <div>
               <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#059669;">Prepared by Apex Growth Studio</div>
@@ -275,9 +369,13 @@ viewport: 1440x900 (DPR 2) &bull; Chrome MV3</div>
             <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Catches 404 broken links &amp; CMS placeholder copy automatically</span></li>
             <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Route every issue card straight to Design, Dev, or Content</span></li>
           </ul>
-          <a class="btn btn-dark" href="monitoring.html">Explore Website Monitoring &rarr;</a>
+          <a class="btn btn-dark" href="http://127.0.0.1:4173/#/">Open Website Monitoring &rarr;</a>
         </div>
         <div class="split-media">
+          <div class="ui-frame-bar">
+            <div class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span>Automated Health Scanner</span>
+          </div>
           <div class="visual-card" style="margin-bottom:12px;">
             <div class="visual-row">
               <strong>Scheduled Scan &bull; 8/10 Free Pages</strong>
@@ -308,6 +406,10 @@ viewport: 1440x900 (DPR 2) &bull; Chrome MV3</div>
           <a class="btn btn-dark" href="#bundle">See Bundle Pricing &rarr;</a>
         </div>
         <div class="split-media">
+          <div class="ui-frame-bar">
+            <div class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span>Live Client Portal #84F2</span>
+          </div>
           <div class="visual-card" style="margin-bottom:12px;">
             <div class="visual-row">
               <strong>Live Client Sign-Off #84F2</strong>
@@ -330,21 +432,53 @@ viewport: 1440x900 (DPR 2) &bull; Chrome MV3</div>
       <div class="section-eyebrow reveal">Works With Your Stack</div>
       <h2 class="section-title reveal">Fast Exports, PM Issue Sync &amp; Direct Alerts</h2>
       <p class="section-sub reveal">Plug PinSnap, AuditSnap, and Website Monitoring directly into Jira, Linear, ClickUp, Notion, GitHub, Asana, Trello, and Slack.</p>
-      <div class="monitor-filters reveal" role="group" aria-label="Filter integrations by category" style="margin-bottom:20px;">
+      <div class="monitor-filters reveal" role="group" aria-label="Filter integrations by category" style="margin-bottom:20px;justify-content:center;">
         <button type="button" class="monitor-filter-btn int-filter-btn is-active" data-int-cat="all">All Integrations (8)</button>
         <button type="button" class="monitor-filter-btn int-filter-btn" data-int-cat="dev">Dev Trackers</button>
         <button type="button" class="monitor-filter-btn int-filter-btn" data-int-cat="pm">Agency PM</button>
         <button type="button" class="monitor-filter-btn int-filter-btn" data-int-cat="alerts">Docs &amp; Alerts</button>
       </div>
       <div class="eco-grid reveal">
-        <div class="eco-card" id="int-jira" data-int-cat="dev"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 12l10 10 10-10z" /></svg></span><div><strong>Jira</strong><span>2-way ticket sync with annotated screenshots, CSS selectors &amp; console logs.</span></div></div>
-        <div class="eco-card" id="int-linear" data-int-cat="dev"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9" /><path d="m7 17 10-10" /></svg></span><div><strong>Linear</strong><span>Push clean markdown bug issues &amp; failed XHR traces in 1 click.</span></div></div>
-        <div class="eco-card" id="int-clickup" data-int-cat="pm"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="7 13 12 8 17 13" /><polyline points="7 18 12 13 17 18" /></svg></span><div><strong>ClickUp</strong><span>Turn Website Monitoring &amp; AuditSnap findings into agency tasks.</span></div></div>
-        <div class="eco-card" id="int-notion" data-int-cat="alerts"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16v16H4z" /><path d="M9 16V8l6 8V8" /></svg></span><div><strong>Notion</strong><span>Embed Live Share QA portals &amp; paste formatted client audit summaries.</span></div></div>
-        <div class="eco-card" id="int-github" data-int-cat="dev"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" /></svg></span><div><strong>GitHub Issues</strong><span>Copy developer-ready Markdown with viewport size, DPR &amp; runtime errors.</span></div></div>
-        <div class="eco-card" id="int-asana" data-int-cat="pm"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="7" r="3" /><circle cx="7" cy="16" r="3" /><circle cx="17" cy="16" r="3" /></svg></span><div><strong>Asana</strong><span>Assign Design, Dev &amp; Content QA cards straight to sprint boards.</span></div></div>
-        <div class="eco-card" id="int-trello" data-int-cat="pm"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2" /><line x1="9" y1="8" x2="9" y2="16" /><line x1="15" y1="8" x2="15" y2="13" /></svg></span><div><strong>Trello</strong><span>Send visual bug cards and broken-link flags straight to client columns.</span></div></div>
-        <div class="eco-card" id="int-slack" data-int-cat="alerts"><span class="eco-icon" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg></span><div><strong>Slack &amp; Discord</strong><span>Instant webhook alerts when clients edit pins, resolve bugs, or scans flag 404s.</span></div></div>
+        <div class="eco-card" id="int-jira" data-int-cat="dev"><span class="eco-icon jira" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 12l10 10 10-10z" /></svg></span><div><span class="eco-tag">Issue Tracker</span><strong>Jira</strong><span>2-way ticket sync with annotated screenshots, CSS selectors &amp; console logs.</span></div></div>
+        <div class="eco-card" id="int-linear" data-int-cat="dev"><span class="eco-icon linear" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9" /><path d="m7 17 10-10" /></svg></span><div><span class="eco-tag">Issue Tracker</span><strong>Linear</strong><span>Push clean markdown bug issues &amp; failed XHR traces in 1 click.</span></div></div>
+        <div class="eco-card" id="int-clickup" data-int-cat="pm"><span class="eco-icon clickup" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="7 13 12 8 17 13" /><polyline points="7 18 12 13 17 18" /></svg></span><div><span class="eco-tag">Agency PM</span><strong>ClickUp</strong><span>Turn Website Monitoring &amp; AuditSnap findings into agency tasks.</span></div></div>
+        <div class="eco-card" id="int-notion" data-int-cat="alerts"><span class="eco-icon notion" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16v16H4z" /><path d="M9 16V8l6 8V8" /></svg></span><div><span class="eco-tag">Docs &amp; Wiki</span><strong>Notion</strong><span>Embed Live Share QA portals &amp; paste formatted client audit summaries.</span></div></div>
+        <div class="eco-card" id="int-github" data-int-cat="dev"><span class="eco-icon github" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" /></svg></span><div><span class="eco-tag">Dev Tracker</span><strong>GitHub Issues</strong><span>Copy developer-ready Markdown with viewport size, DPR &amp; runtime errors.</span></div></div>
+        <div class="eco-card" id="int-asana" data-int-cat="pm"><span class="eco-icon asana" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="7" r="3" /><circle cx="7" cy="16" r="3" /><circle cx="17" cy="16" r="3" /></svg></span><div><span class="eco-tag">Agency PM</span><strong>Asana</strong><span>Assign Design, Dev &amp; Content QA cards straight to sprint boards.</span></div></div>
+        <div class="eco-card" id="int-trello" data-int-cat="pm"><span class="eco-icon trello" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2" /><line x1="9" y1="8" x2="9" y2="16" /><line x1="15" y1="8" x2="15" y2="13" /></svg></span><div><span class="eco-tag">Agency PM</span><strong>Trello</strong><span>Send visual bug cards and broken-link flags straight to client columns.</span></div></div>
+        <div class="eco-card" id="int-slack" data-int-cat="alerts"><span class="eco-icon slack" aria-hidden="true"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg></span><div><span class="eco-tag">Realtime Alert</span><strong>Slack &amp; Discord</strong><span>Instant webhook alerts when clients edit pins, resolve bugs, or scans flag 404s.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Agency Playbook Blog Preview Strip -->
+  <section class="section section-white" id="guides">
+    <div class="container">
+      <div class="section-eyebrow reveal">Agency Playbook</div>
+      <h2 class="section-title reveal">Field-Tested QA, SEO &amp; Monitoring Guides</h2>
+      <p class="section-sub reveal">Practical checklists to speed up client sign-offs, win SEO retainers, and prevent post-launch regressions.</p>
+      <div class="blog-grid reveal">
+        <article class="blog-card">
+          <div class="blog-card-meta"><span class="blog-tag qa">Visual QA</span><span>6 min read</span></div>
+          <h2><a href="blog-visual-bug-reporting.html" style="color:inherit;">Visual Bug Reporting Guide: Cut Agency QA Turnaround in Half</a></h2>
+          <p>Capture CSS selectors, viewport size, and JS console logs without forcing clients into complex tools.</p>
+          <a class="blog-read-link" href="blog-visual-bug-reporting.html">Read guide &rarr;</a>
+        </article>
+        <article class="blog-card">
+          <div class="blog-card-meta"><span class="blog-tag">SEO Audits</span><span>8 min read</span></div>
+          <h2><a href="blog-website-audit-checklist.html" style="color:inherit;">The 18-Point Website Audit Checklist for Web Agencies in 2026</a></h2>
+          <p>Exact technical SEO, Core Web Vitals, schema, and trust checks to win high-ticket retainers.</p>
+          <a class="blog-read-link" href="blog-website-audit-checklist.html">Read checklist &rarr;</a>
+        </article>
+        <article class="blog-card">
+          <div class="blog-card-meta"><span class="blog-tag monitoring">Monitoring</span><span>6 min read</span></div>
+          <h2><a href="blog-automated-website-monitoring.html" style="color:inherit;">Automated Website Monitoring: Catch Broken Links &amp; Contrast Bugs</a></h2>
+          <p>How scheduled scans catch CMS 404 regressions and WCAG failures before clients complain.</p>
+          <a class="blog-read-link" href="blog-automated-website-monitoring.html">Read monitoring guide &rarr;</a>
+        </article>
+      </div>
+      <div style="text-align:center;margin-top:26px;">
+        <a class="btn btn-outline" href="blog.html">Read All 5 SEO &amp; QA Guides &rarr;</a>
       </div>
     </div>
   </section>

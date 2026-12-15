@@ -716,6 +716,19 @@ function renderAuth(isSignup) {
               : ''
           }
 
+          <div class="oauth-row" role="group" aria-label="Single sign-on options">
+            <button type="button" class="oauth-btn" id="oauth-google-btn" data-oauth-provider="google">
+              ${icons.google}
+              <span>${isSignup ? 'Sign up with Google' : 'Continue with Google'}</span>
+            </button>
+            <button type="button" class="oauth-btn github" id="oauth-github-btn" data-oauth-provider="github">
+              ${icons.github}
+              <span>${isSignup ? 'Sign up with GitHub' : 'Continue with GitHub'}</span>
+            </button>
+          </div>
+
+          <div class="auth-divider"><span>${isSignup ? 'or sign up with email' : 'or log in with email'}</span></div>
+
           <form id="auth-form" data-mode="${isSignup ? 'signup' : 'login'}" novalidate style="display:flex;flex-direction:column;gap:15px;">
             ${
               isSignup
@@ -1816,6 +1829,7 @@ function renderSettingsView() {
       <section class="panel-card">
         <div class="panel-header">
           <h2 class="panel-title">Account Profile</h2>
+          <span class="tag-badge tag-info">${state.user.authProvider === 'github' ? 'GitHub' : state.user.authProvider === 'google' ? 'Google' : 'Email'} Auth</span>
         </div>
         <form id="profile-form" style="display:flex;flex-direction:column;gap:14px;">
           <div class="form-group">
@@ -2207,7 +2221,112 @@ function renderModal() {
     `;
   }
 
+  if (state.modal.type === 'oauth') {
+    const prov = state.modal.provider === 'github' ? 'github' : 'google';
+    const isGitHub = prov === 'github';
+    const provTitle = isGitHub ? 'GitHub' : 'Google';
+    const accounts = api.auth.getOAuthAccounts(prov);
+    const defaultName = isGitHub ? 'GitHub Developer' : 'Google Workspace User';
+    const defaultEmail = isGitHub ? 'dev@users.noreply.github.com' : 'you@gmail.com';
+    return `
+      <div class="modal-backdrop" id="modal-backdrop">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="oauth-modal-title">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              ${isGitHub ? icons.github : icons.google}
+              <h2 id="oauth-modal-title" style="margin:0;font-size:18px;font-weight:800;">
+                ${state.modal.mode === 'signup' ? `Sign up with ${provTitle}` : `Continue with ${provTitle}`}
+              </h2>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close modal">${icons.close}</button>
+          </div>
+          <p style="margin:0 0 14px;font-size:13.5px;color:var(--muted);">
+            ${accounts.length ? `Choose a saved ${provTitle} account or enter account details below to ${state.modal.mode === 'signup' ? 'create a Starter (Free) workspace' : 'sign in'}.` : `Enter your ${provTitle} account details below to ${state.modal.mode === 'signup' ? 'create a Starter (Free) workspace' : 'sign in'}.`}
+          </p>
+          ${
+            accounts.length
+              ? `<div class="oauth-account-list">
+                  ${accounts
+                    .map(
+                      (acc) => `
+                    <button type="button" class="oauth-account-btn" data-oauth-pick-email="${esc(acc.email)}" data-oauth-pick-name="${esc(acc.name)}" data-oauth-pick-handle="${esc(acc.oauthHandle || '')}" data-oauth-prov="${prov}">
+                      <div>
+                        <strong style="display:block;font-size:14px;">${esc(acc.name)}</strong>
+                        <span style="font-size:12.5px;color:var(--muted);">${esc(acc.email)}${acc.oauthHandle ? ` · @${esc(acc.oauthHandle)}` : ''}</span>
+                      </div>
+                      <span class="tag-badge tag-info">${esc(acc.plan)}</span>
+                    </button>
+                  `
+                    )
+                    .join('')}
+                </div>`
+              : ''
+          }
+          <div id="oauth-modal-error" class="form-banner-error" style="margin-bottom:12px;" hidden></div>
+          <form id="oauth-continue-form" data-provider="${prov}" data-mode="${state.modal.mode}" style="display:flex;flex-direction:column;gap:12px;">
+            <div class="form-group">
+              <label class="form-label" for="oauth-name">Full Name</label>
+              <input id="oauth-name" type="text" class="form-input" value="" placeholder="${defaultName}" required />
+            </div>
+            ${
+              isGitHub
+                ? `<div class="form-group">
+                    <label class="form-label" for="oauth-handle">GitHub Username</label>
+                    <input id="oauth-handle" type="text" class="form-input" placeholder="@octocat" />
+                  </div>`
+                : ''
+            }
+            <div class="form-group">
+              <label class="form-label" for="oauth-email">${provTitle} Email</label>
+              <input id="oauth-email" type="email" class="form-input" placeholder="${defaultEmail}" ${isGitHub ? '' : 'required'} />
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:4px;">
+              <button type="button" class="btn btn-secondary btn-sm" data-close-modal>Cancel</button>
+              <button type="submit" class="btn btn-primary btn-sm">
+                ${isGitHub ? 'Authorize GitHub Account →' : 'Continue with Google →'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
   return '';
+}
+
+async function completeAuthRedirect(user, isNew, providerLabel = 'Email') {
+  state.user = user;
+  state.modal = null;
+  const pendingPlan = state.pendingPlan;
+  const pendingScanUrl = state.pendingScanUrl;
+  state.pendingPlan = null;
+  state.pendingScanUrl = null;
+
+  if (isNew && ['Pro', 'Agency'].includes(pendingPlan)) {
+    state.modal = {
+      type: 'checkout',
+      plan: pendingPlan,
+      cycle: state.annualBilling ? 'annual' : 'monthly',
+      reason: `Account created via ${providerLabel} on Starter (Free). Complete payment below to unlock ${pendingPlan} Plan.`
+    };
+    showToast(`Starter account created via ${providerLabel} — complete payment to unlock ${pendingPlan}`, 'info');
+  } else if (pendingScanUrl && !isDemoUser()) {
+    try {
+      const { site, result } = await runWebsiteScanInWorkspace(pendingScanUrl);
+      state.heroDemo.result = result;
+      showToast(`${isNew ? 'Starter account created' : 'Signed in'} via ${providerLabel} & scanned ${site.name} (${result.issues.length} issue(s))`);
+    } catch (scanErr) {
+      showToast(`${isNew ? 'Account created' : 'Signed in'} via ${providerLabel}`);
+      handleActionError(scanErr);
+    }
+  } else {
+    showToast(isNew ? `Account created via ${providerLabel}! Welcome, ${user.name}` : `Welcome back, ${user.name}`);
+  }
+
+  const dest = state.redirectAfterAuth || '#/dashboard';
+  state.redirectAfterAuth = null;
+  navigate(dest);
 }
 
 /* ---------- Main Render & Event Delegation ---------- */
@@ -2361,6 +2480,37 @@ document.addEventListener('click', async (e) => {
       navigate(dest);
     } catch (err) {
       showToast(err.message, 'error');
+    }
+    return;
+  }
+
+  const oauthBtn = e.target.closest('[data-oauth-provider]');
+  if (oauthBtn) {
+    const provider = oauthBtn.getAttribute('data-oauth-provider');
+    const mode = state.route === '#/signup' ? 'signup' : 'login';
+    const cfg = getBackendConfig();
+    if (cfg.mode === 'remote') {
+      const base = cfg.baseUrl.replace(/\/+$/, '');
+      window.location.href = `${base}/auth/oauth/${provider}?returnTo=${encodeURIComponent(window.location.href)}`;
+      return;
+    }
+    state.modal = { type: 'oauth', provider, mode };
+    render();
+    setTimeout(() => document.getElementById('oauth-name')?.focus(), 20);
+    return;
+  }
+
+  const oauthPick = e.target.closest('[data-oauth-pick-email]');
+  if (oauthPick) {
+    const prov = oauthPick.getAttribute('data-oauth-prov');
+    const email = oauthPick.getAttribute('data-oauth-pick-email');
+    const name = oauthPick.getAttribute('data-oauth-pick-name');
+    const handle = oauthPick.getAttribute('data-oauth-pick-handle');
+    try {
+      const res = await api.auth.oauthContinue({ provider: prov, mode: state.modal?.mode || 'login', name, email, handle });
+      await completeAuthRedirect(res.user, res.isNew, prov === 'github' ? 'GitHub' : 'Google');
+    } catch (err) {
+      handleActionError(err);
     }
     return;
   }
@@ -2934,29 +3084,8 @@ document.addEventListener('submit', async (e) => {
       if (hasErr) return;
 
       try {
-        state.user = await api.auth.signup({ name, email, password });
-        const pendingPlan = state.pendingPlan;
-        const pendingScanUrl = state.pendingScanUrl;
-        state.pendingPlan = null;
-        state.pendingScanUrl = null;
-        if (['Pro', 'Agency'].includes(pendingPlan)) {
-          state.modal = {
-            type: 'checkout',
-            plan: pendingPlan,
-            cycle: state.annualBilling ? 'annual' : 'monthly',
-            reason: `Account created on Starter (Free). Complete payment below to unlock ${pendingPlan} Plan.`
-          };
-          showToast(`Account created on Starter — complete payment to unlock ${pendingPlan}`, 'info');
-        } else if (pendingScanUrl) {
-          const { site, result } = await runWebsiteScanInWorkspace(pendingScanUrl);
-          state.heroDemo.result = result;
-          showToast(`Starter account created & scanned ${site.name} (${result.issues.length} issue(s))`);
-        } else {
-          showToast('Account created! Welcome to SitePulse');
-        }
-        const dest = state.redirectAfterAuth || '#/dashboard';
-        state.redirectAfterAuth = null;
-        navigate(dest);
+        const user = await api.auth.signup({ name, email, password });
+        await completeAuthRedirect(user, true, 'Email');
       } catch (err) {
         banner.textContent = err.message;
         banner.hidden = false;
@@ -2969,27 +3098,37 @@ document.addEventListener('submit', async (e) => {
       if (hasErr) return;
 
       try {
-        state.user = await api.auth.login({ email, password });
-        const pendingScanUrl = state.pendingScanUrl;
-        state.pendingScanUrl = null;
-        if (pendingScanUrl && !isDemoUser()) {
-          try {
-            const { site, result } = await runWebsiteScanInWorkspace(pendingScanUrl);
-            state.heroDemo.result = result;
-            showToast(`Logged in & scanned ${site.name} (${result.issues.length} issue(s))`);
-          } catch (scanErr) {
-            showToast(`Welcome back, ${state.user.name}`);
-            handleActionError(scanErr);
-          }
-        } else {
-          showToast(`Welcome back, ${state.user.name}`);
-        }
-        const dest = state.redirectAfterAuth || '#/dashboard';
-        state.redirectAfterAuth = null;
-        navigate(dest);
+        const user = await api.auth.login({ email, password });
+        await completeAuthRedirect(user, false, 'Email');
       } catch (err) {
         banner.textContent = err.message;
         banner.hidden = false;
+      }
+    }
+    return;
+  }
+
+  if (e.target.id === 'oauth-continue-form') {
+    e.preventDefault();
+    const errEl = document.getElementById('oauth-modal-error');
+    if (errEl) {
+      errEl.hidden = true;
+      errEl.textContent = '';
+    }
+    const provider = e.target.getAttribute('data-provider');
+    const mode = e.target.getAttribute('data-mode') || 'login';
+    const name = (document.getElementById('oauth-name')?.value || '').trim();
+    const email = (document.getElementById('oauth-email')?.value || '').trim();
+    const handle = (document.getElementById('oauth-handle')?.value || '').trim();
+    try {
+      const res = await api.auth.oauthContinue({ provider, mode, name, email, handle });
+      await completeAuthRedirect(res.user, res.isNew, provider === 'github' ? 'GitHub' : 'Google');
+    } catch (err) {
+      if (errEl) {
+        errEl.textContent = err.message;
+        errEl.hidden = false;
+      } else {
+        handleActionError(err);
       }
     }
     return;

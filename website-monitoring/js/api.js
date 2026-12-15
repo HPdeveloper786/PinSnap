@@ -568,11 +568,101 @@ export const api = {
         name: found.name,
         email: found.email,
         plan: isDemo ? 'Demo' : (found.plan || 'Starter'),
+        authProvider: found.authProvider || 'email',
+        providers: Array.isArray(found.providers) ? found.providers : [found.authProvider || 'email'],
+        oauthHandle: found.oauthHandle || '',
         isDemo,
         createdAt: found.createdAt
       };
       writeJson(KEYS.SESSION, { user: safeUser, token: 'local_' + found.id });
       return safeUser;
+    },
+
+    getOAuthAccounts(provider) {
+      const users = readJson(KEYS.USERS, []);
+      return users
+        .filter((u) => !u.isDemo && u.email !== 'demo@sitepulse.io' && ((Array.isArray(u.providers) && u.providers.includes(provider)) || u.authProvider === provider))
+        .map((u) => ({
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          plan: u.plan || 'Starter',
+          oauthHandle: u.oauthHandle || ''
+        }));
+    },
+
+    async oauthContinue({ provider, mode = 'login', name = '', email = '', handle = '' }) {
+      const prov = provider === 'github' ? 'github' : 'google';
+      const cfg = getBackendConfig();
+      if (cfg.mode === 'remote') {
+        const data = await remoteRequest(`/auth/oauth/${prov}`, {
+          method: 'POST',
+          body: JSON.stringify({ mode, name, email, handle })
+        });
+        writeJson(KEYS.SESSION, { user: data.user, token: data.token });
+        return { user: data.user, isNew: Boolean(data.isNew) };
+      }
+
+      await ensureSeedData();
+      const cleanHandle = String(handle || '').trim().replace(/^@+/, '');
+      let cleanEmail = String(email || '').trim().toLowerCase();
+      if (!cleanEmail && prov === 'github' && cleanHandle) {
+        cleanEmail = `${cleanHandle.toLowerCase()}@users.noreply.github.com`;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        throw new Error(`Please enter a valid ${prov === 'github' ? 'GitHub email or username' : 'Google email address'}.`);
+      }
+      if (cleanEmail === 'demo@sitepulse.io') {
+        throw new Error('Use the Instant Demo button for the demo account.');
+      }
+
+      const users = readJson(KEYS.USERS, []);
+      let found = users.find((u) => u.email === cleanEmail || (prov === 'github' && cleanHandle && u.oauthHandle && u.oauthHandle.toLowerCase() === cleanHandle.toLowerCase()));
+      let isNew = false;
+
+      if (found) {
+        const provSet = new Set(Array.isArray(found.providers) ? found.providers : [found.authProvider || 'email']);
+        provSet.add(prov);
+        found.providers = Array.from(provSet);
+        if (!found.authProvider) found.authProvider = prov;
+        if (cleanHandle && !found.oauthHandle) found.oauthHandle = cleanHandle;
+        if (!found.name && name.trim()) found.name = name.trim();
+        writeJson(KEYS.USERS, users);
+      } else {
+        isNew = true;
+        const cleanName = String(name || '').trim() || (prov === 'github' && cleanHandle ? cleanHandle : cleanEmail.split('@')[0]);
+        found = {
+          id: 'usr_' + Date.now(),
+          name: cleanName,
+          email: cleanEmail,
+          passwordHash: null,
+          plan: 'Starter',
+          authProvider: prov,
+          providers: [prov],
+          oauthHandle: cleanHandle,
+          createdAt: new Date().toISOString()
+        };
+        users.push(found);
+        writeJson(KEYS.USERS, users);
+
+        const db = readJson(KEYS.DATA, {});
+        db[found.id] = { sites: [], scans: [], issues: [], integrations: [], integrationLogs: [], invoices: [] };
+        writeJson(KEYS.DATA, db);
+      }
+
+      const safeUser = {
+        id: found.id,
+        name: found.name,
+        email: found.email,
+        plan: found.plan || 'Starter',
+        authProvider: found.authProvider || prov,
+        providers: found.providers || [prov],
+        oauthHandle: found.oauthHandle || '',
+        isDemo: false,
+        createdAt: found.createdAt
+      };
+      writeJson(KEYS.SESSION, { user: safeUser, token: `local_oauth_${prov}_${found.id}` });
+      return { user: safeUser, isNew };
     },
 
     async loginDemo() {
