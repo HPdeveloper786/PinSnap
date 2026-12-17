@@ -162,6 +162,7 @@
   const billLifetime = document.getElementById('bill-lifetime');
   const proPriceDisplay = document.getElementById('pro-price-display');
   if (billMonthly && billLifetime && proPriceDisplay) {
+    const proCfg = window.PINSNAP_SUITE_CONFIG?.auditsnap?.pro || { monthly: 19, lifetime: 59 };
     const setBilling = (mode) => {
       const isLifetime = mode === 'lifetime';
       billMonthly.classList.toggle('is-active', !isLifetime);
@@ -170,8 +171,8 @@
       billLifetime.setAttribute('aria-pressed', String(isLifetime));
 
       proPriceDisplay.innerHTML = isLifetime
-        ? '$59 <span>lifetime license (or $19/mo)</span>'
-        : '$19 <span>/ month (or $59 lifetime)</span>';
+        ? `$${proCfg.lifetime} <span>lifetime license (or $${proCfg.monthly}/mo)</span>`
+        : `$${proCfg.monthly} <span>/ month (or $${proCfg.lifetime} lifetime)</span>`;
     };
 
     billMonthly.addEventListener('click', () => setBilling('monthly'));

@@ -111,13 +111,19 @@
       const id = params.get('id') || 'demo-101';
 
       let data = null;
-      try {
-        const res = await fetch(`/api/audits?id=${encodeURIComponent(id)}`);
-        if (res.ok) {
-          data = await res.json();
+      const isStaticHost = location.hostname.endsWith('.github.io') || location.protocol === 'file:' || (['127.0.0.1', 'localhost'].includes(location.hostname) && !['4173', '4174'].includes(location.port));
+      const isStaticDemoRequest = id === 'demo-101' && isStaticHost;
+      if (isStaticDemoRequest) {
+        data = STATIC_DEMO;
+      } else {
+        try {
+          const res = await fetch(`/api/audits?id=${encodeURIComponent(id)}`);
+          if (res.ok) {
+            data = await res.json();
+          }
+        } catch {
+          // Static hosting fallback handled below
         }
-      } catch {
-        // Static hosting fallback handled below
       }
 
       if ((!data || !data.report) && id === 'demo-101') {

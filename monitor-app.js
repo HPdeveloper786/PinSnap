@@ -98,31 +98,38 @@
     state.sinkEvents = sinkRes.events || [];
   }
 
+  const hasLegacyNodeBackend = ['4173', '4174'].includes(window.location.port) && ['127.0.0.1', 'localhost'].includes(window.location.hostname);
+  const dashReturnUrl = new URL('website-monitoring/index.html#/dashboard', window.location.href).href;
+
   function renderAuthScreen() {
     const isSignup = state.authTab === 'signup';
     root.innerHTML = `
       <div class="mon-auth-shell">
         <div class="mon-auth-copy">
           <span class="kicker indigo" style="display:inline-block;margin-bottom:10px;">Website Monitoring Portal</span>
-          <h2>${isSignup ? 'Create your Website Monitoring account' : 'Log in to your Website Monitoring Dashboard'}</h2>
+          <h1 style="font-size:clamp(24px,3.2vw,30px);line-height:1.18;margin:0 0 12px;">${isSignup ? 'Create your Website Monitoring account' : 'Log in to your Website Monitoring Workspace'}</h1>
           <p>${
             isSignup
-              ? 'New here? Sign up with Google, GitHub, or email in seconds. First 10 monitored pages per site are free forever.'
-              : 'Already have an account? Log in below to open your Website Analytics, Automatic/Manual work rules, and Integrations.'
+              ? 'Starter (Free) includes up to 3 monitored websites (10 pages per scan), Daily &amp; Manual checks, and Slack, Discord &amp; Webhook alerts.'
+              : 'Access your Website Monitoring workspace, configure Automatic vs. Manual scan schedules, and manage integrations.'
           }</p>
-          <ul class="check-list" style="margin-bottom:0;">
-            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Full Website Analytics, Health Score &amp; Per-Page Breakdown</span></li>
+          <ul class="check-list" style="margin-bottom:16px;">
+            <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Starter Free ($0): Up to 3 monitored sites (10 pages/scan)</span></li>
             <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Choose <strong>Automatic Work</strong> or <strong>Manual Work</strong> per website</span></li>
             <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Connect Slack, Discord, GitHub, Jira, Linear, ClickUp &amp; Webhooks</span></li>
           </ul>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a class="btn btn-yellow" href="website-monitoring/index.html#/signup">Start Free Account &rarr;</a>
+            <a class="btn btn-outline-dark" href="website-monitoring/index.html#/login">Open Monitoring Login</a>
+          </div>
         </div>
         <div class="mon-auth-box">
           <div class="mon-oauth-row">
-            <a class="mon-oauth-btn" href="/api/auth/oauth/google?returnTo=${encodeURIComponent('/docs/monitoring-dashboard.html')}" id="btn-oauth-google">
+            <a class="mon-oauth-btn" href="${hasLegacyNodeBackend ? `/api/auth/oauth/google?returnTo=${encodeURIComponent(dashReturnUrl)}` : 'website-monitoring/index.html#/login'}" id="btn-oauth-google">
               <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.9c-.3 1.4-1 2.5-2.1 3.3v2.7h3.4c2-1.8 3.3-4.6 3.3-7.8Z"/><path fill="#34A853" d="M12 23c2.9 0 5.4-1 7.2-2.6l-3.4-2.7c-1 .7-2.2 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.2v2.9C4 20.6 7.7 23 12 23Z"/><path fill="#FBBC05" d="M5.7 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.9H2.2C1.4 8.4 1 10.1 1 12s.4 3.6 1.2 5.1l3.5-2.9Z"/><path fill="#EA4335" d="M12 5.2c1.6 0 3 .5 4.1 1.6l3.1-3.1C17.4 1.9 14.9 1 12 1 7.7 1 4 3.4 2.2 6.9l3.5 2.9C6.6 7.2 9.1 5.2 12 5.2Z"/></svg>
               <span>Continue with Google</span>
             </a>
-            <a class="mon-oauth-btn github" href="/api/auth/oauth/github?returnTo=${encodeURIComponent('/docs/monitoring-dashboard.html')}" id="btn-oauth-github">
+            <a class="mon-oauth-btn github" href="${hasLegacyNodeBackend ? `/api/auth/oauth/github?returnTo=${encodeURIComponent(dashReturnUrl)}` : 'website-monitoring/index.html#/login'}" id="btn-oauth-github">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.6.5.5 5.6.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2.1c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.7 2.6 1.2 3.3.9.1-.7.4-1.2.7-1.5-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 23.5 12C23.5 5.6 18.4.5 12 .5Z"/></svg>
               <span>Continue with GitHub</span>
             </a>
@@ -132,7 +139,7 @@
             <button type="button" class="monitor-filter-btn ${!isSignup ? 'is-active' : ''}" id="auth-tab-login">Log In</button>
             <button type="button" class="monitor-filter-btn ${isSignup ? 'is-active' : ''}" id="auth-tab-signup">Sign Up (New Account)</button>
           </div>
-          ${state.authError ? `<div class="mon-error" id="auth-error-box">${escapeHtml(state.authError)}</div>` : ''}
+          ${state.authError ? `<div class="mon-error" id="auth-error-box">${escapeHtml(state.authError)}</div>` : (!hasLegacyNodeBackend ? `<div class="mon-error" id="auth-error-box">This portal has moved to the unified Website Monitoring workspace. <a href="website-monitoring/index.html#/${isSignup ? 'signup' : 'login'}" style="color:inherit;font-weight:700;text-decoration:underline;">Continue to ${isSignup ? 'Start Free Account' : 'Log In'} &rarr;</a></div>` : '')}
           <form class="mon-form-grid" id="mon-auth-form">
             ${
               isSignup
@@ -150,7 +157,7 @@
               <label for="auth-password">Password</label>
               <input class="mon-input" id="auth-password" type="password" minlength="6" placeholder="Min. 6 characters" required />
             </div>
-            <button type="submit" class="btn btn-emerald" id="auth-submit-btn">${isSignup ? 'Create Account & Open Dashboard' : 'Log In to Dashboard'}</button>
+            <button type="submit" class="btn btn-emerald" id="auth-submit-btn">${isSignup ? 'Create Free Account &rarr;' : 'Log In to Workspace &rarr;'}</button>
           </form>
         </div>
       </div>`;
@@ -166,12 +173,36 @@
       render();
     });
 
+    document.getElementById('btn-oauth-google')?.addEventListener('click', (e) => {
+      if (!hasLegacyNodeBackend) {
+        e.preventDefault();
+        state.authError = 'Google OAuth is not configured on static hosting yet (requires Google Cloud Client ID & Secret).';
+        render();
+      }
+    });
+    document.getElementById('btn-oauth-github')?.addEventListener('click', (e) => {
+      if (!hasLegacyNodeBackend) {
+        e.preventDefault();
+        state.authError = 'GitHub OAuth is not configured on static hosting yet (requires GitHub OAuth Client ID & Secret).';
+        render();
+      }
+    });
+
     document.getElementById('mon-auth-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!hasLegacyNodeBackend) {
+        window.location.href = `website-monitoring/index.html#/${state.authTab === 'signup' ? 'signup' : 'login'}`;
+        return;
+      }
       const email = document.getElementById('auth-email')?.value.trim();
       const password = document.getElementById('auth-password')?.value || '';
       const name = document.getElementById('auth-name')?.value.trim() || '';
       state.authError = '';
+      if (isStaticPagesHost) {
+        state.authError = 'Backend API (/api/auth) is not deployed on static GitHub Pages. Use the standalone Website Monitoring workspace instead.';
+        render();
+        return;
+      }
       try {
         const endpoint = isSignup ? '/api/auth/signup' : '/api/auth/login';
         const res = await api(endpoint, {
@@ -183,7 +214,7 @@
         window.location.href = 'monitoring-dashboard.html';
         return;
       } catch (err) {
-        state.authError = err.message;
+        state.authError = err.message || 'Authentication server unreachable.';
       }
       render();
     });
@@ -988,19 +1019,21 @@
     }
 
     if (!state.user) {
-      window.location.href = 'monitoring-login.html';
+      window.location.href = hasLegacyNodeBackend ? 'monitoring-login.html' : 'website-monitoring/index.html#/login';
       return;
     }
     renderDashboard();
   }
 
   (async () => {
-    try {
-      await loadAuthenticatedData();
-    } catch {
-      state.user = null;
-      state.token = '';
-      localStorage.removeItem(TOKEN_KEY);
+    if (hasLegacyNodeBackend) {
+      try {
+        await loadAuthenticatedData();
+      } catch {
+        state.user = null;
+        state.token = '';
+        localStorage.removeItem(TOKEN_KEY);
+      }
     }
     render();
   })();

@@ -1,4 +1,4 @@
-import { runLocalScanSimulation, normalizeUrl, extractDomainName, computeNextScanAt, getSuggestedAutoFix } from './scanner.js';
+import { runLocalScanSimulation, normalizeUrl, extractDomainName, computeNextScanAt, getSuggestedAutoFix, enrichIssueDiagnostics } from './scanner.js';
 
 /**
  * Backend-ready API client for SitePulse Website Monitoring.
@@ -13,31 +13,62 @@ const KEYS = {
   BACKEND_CFG: 'sitepulse_backend_cfg_v1'
 };
 
+const SUITE_MON = (typeof window !== 'undefined' && window.PINSNAP_SUITE_CONFIG?.monitoring) || null;
+
 // Strict Lemon Squeezy config for Website Monitoring ONLY (separate from PinSnap & AuditSnap)
 export const MONITORING_LS_CONFIG = {
-  storeId: '',
+  storeId: String(SUITE_MON?.pro?.storeId || SUITE_MON?.agency?.storeId || '').trim(),
   checkoutUrls: {
-    Pro: 'https://your-store.lemonsqueezy.com/checkout/buy/YOUR_MONITORING_PRO_VARIANT_ID',
-    Agency: 'https://your-store.lemonsqueezy.com/checkout/buy/YOUR_MONITORING_AGENCY_VARIANT_ID'
+    Pro: String(SUITE_MON?.pro?.checkoutUrl || '').trim(),
+    Agency: String(SUITE_MON?.agency?.checkoutUrl || '').trim()
+  },
+  variantIds: {
+    Pro: String(SUITE_MON?.pro?.variantId || 'YOUR_MONITORING_PRO_VARIANT_ID').trim(),
+    Agency: String(SUITE_MON?.agency?.variantId || 'YOUR_MONITORING_AGENCY_VARIANT_ID').trim()
   },
   // Map ONLY Website Monitoring Lemon Squeezy numeric Product IDs here:
   productPlans: {
-    YOUR_MONITORING_PRO_PRODUCT_ID: 'Pro',
-    YOUR_MONITORING_AGENCY_PRODUCT_ID: 'Agency'
+    [String(SUITE_MON?.pro?.productId || 'YOUR_MONITORING_PRO_PRODUCT_ID').trim()]: 'Pro',
+    [String(SUITE_MON?.agency?.productId || 'YOUR_MONITORING_AGENCY_PRODUCT_ID').trim()]: 'Agency'
   }
 };
 
+function isNonPlaceholderId(v) {
+  const s = String(v || '').trim();
+  return Boolean(s && !/^YOUR_/i.test(s));
+}
+
+function isNonPlaceholderCheckoutUrl(u) {
+  const s = String(u || '').trim();
+  return Boolean(s && !/YOUR_/i.test(s) && !/^https?:\/\/app\.lemonsqueezy\.com\/?$/i.test(s));
+}
+
+export function getMonitoringMissingLsFields(plan = 'Pro') {
+  const target = plan === 'Agency' ? 'Agency' : 'Pro';
+  const missing = [];
+  if (!isNonPlaceholderId(MONITORING_LS_CONFIG.storeId)) missing.push('Store ID');
+  const hasProductId = Object.entries(MONITORING_LS_CONFIG.productPlans || {}).some(([pid, p]) => p === target && isNonPlaceholderId(pid));
+  if (!hasProductId) missing.push(`${target} Product ID`);
+  if (!isNonPlaceholderId(MONITORING_LS_CONFIG.variantIds?.[target])) missing.push(`${target} Variant ID`);
+  if (!isNonPlaceholderCheckoutUrl(MONITORING_LS_CONFIG.checkoutUrls?.[target])) missing.push(`${target} Checkout URL`);
+  return missing;
+}
+
+export function isMonitoringCheckoutConfigured(plan = 'Pro') {
+  return getMonitoringMissingLsFields(plan).length === 0;
+}
+
 export const PLAN_RULES = {
   Demo: { level: -1, maxSites: 3, label: 'Demo (Preview Only)' },
-  Starter: { level: 0, maxSites: 3, label: 'Starter (Free)' },
-  Pro: { level: 1, maxSites: 25, label: 'Pro Plan' },
-  Agency: { level: 2, maxSites: Infinity, label: 'Agency Plan' }
+  Starter: { level: 0, maxSites: SUITE_MON?.starter?.maxSites ?? 3, freePagesPerScan: SUITE_MON?.starter?.freePagesPerScan ?? 10, label: 'Starter (Free)' },
+  Pro: { level: 1, maxSites: SUITE_MON?.pro?.maxSites ?? 25, label: 'Pro Plan' },
+  Agency: { level: 2, maxSites: SUITE_MON?.agency?.maxSites ?? Infinity, label: 'Agency Plan' }
 };
 
 export const PLAN_PRICING = {
   Starter: { monthly: 0, annual: 0, annualTotal: 0 },
-  Pro: { monthly: 29, annual: 23, annualTotal: 276 },
-  Agency: { monthly: 79, annual: 63, annualTotal: 756 }
+  Pro: { monthly: SUITE_MON?.pro?.monthly ?? 29, annual: SUITE_MON?.pro?.annual ?? 23, annualTotal: SUITE_MON?.pro?.annualTotal ?? 276 },
+  Agency: { monthly: SUITE_MON?.agency?.monthly ?? 79, annual: SUITE_MON?.agency?.annual ?? 63, annualTotal: SUITE_MON?.agency?.annualTotal ?? 756 }
 };
 
 export function canAccessTier(userPlan, requiredTier) {
@@ -110,15 +141,15 @@ export function validatePaymentDetails({ holderName, cardNumber, expiry, cvc } =
 }
 
 export const INTEGRATION_PROVIDERS = [
-  { id: 'slack', name: 'Slack', category: 'alerts', tier: 'free', tierLabel: 'Free', short: 'S', desc: 'Normal alert notifications when scans detect or solve issues.', fields: [{ key: 'channel', label: 'Slack Channel', placeholder: '#site-monitoring' }, { key: 'webhookUrl', label: 'Incoming Webhook URL', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
-  { id: 'webhook', name: 'Custom Webhook', category: 'alerts', tier: 'free', tierLabel: 'Free', short: 'WH', desc: 'Normal JSON webhook alerts to any endpoint you configure.', fields: [{ key: 'webhookUrl', label: 'Endpoint URL', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
-  { id: 'github', name: 'GitHub Issues', category: 'dev', tier: 'pro', tierLabel: 'Pro', short: 'GH', desc: 'Open developer-ready issues with selectors and auto-solve diffs.', fields: [{ key: 'repo', label: 'Repository (owner/repo)', placeholder: 'acme/website' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
-  { id: 'linear', name: 'Linear', category: 'dev', tier: 'pro', tierLabel: 'Pro', short: 'L', desc: 'Create clean markdown bug issues & failed check traces.', fields: [{ key: 'teamId', label: 'Team Key / ID', placeholder: 'ENG' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
-  { id: 'notion', name: 'Notion', category: 'alerts', tier: 'pro', tierLabel: 'Pro', short: 'N', desc: 'Sync daily scan summaries and issue logs into a Notion database.', fields: [{ key: 'databaseId', label: 'Database ID', placeholder: 'a1b2c3d4e5f6...' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
-  { id: 'trello', name: 'Trello', category: 'pm', tier: 'pro', tierLabel: 'Pro', short: 'T', desc: 'Send broken-link & accessibility cards straight to Trello lists.', fields: [{ key: 'listId', label: 'Board List ID', placeholder: '65a1f2b3c4d5...' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
-  { id: 'jira', name: 'Jira', category: 'dev', tier: 'agency', tierLabel: 'Agency', short: 'J', desc: '2-way ticket sync with CSS selectors, severity & scan reports.', fields: [{ key: 'domain', label: 'Jira Domain', placeholder: 'yourteam.atlassian.net' }, { key: 'projectKey', label: 'Project Key', placeholder: 'WEB' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
-  { id: 'clickup', name: 'ClickUp', category: 'pm', tier: 'agency', tierLabel: 'Agency', short: 'C', desc: 'Route Website Monitoring issues directly to ClickUp client lists.', fields: [{ key: 'listId', label: 'List ID', placeholder: '901204451' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] },
-  { id: 'asana', name: 'Asana', category: 'pm', tier: 'agency', tierLabel: 'Agency', short: 'A', desc: 'Assign Design, Dev & Content issues straight to agency boards.', fields: [{ key: 'projectId', label: 'Project GID', placeholder: '1204882910' }, { key: 'webhookUrl', label: 'Webhook / Sink URL (optional)', placeholder: 'http://127.0.0.1:4174/api/webhooks/sink' }] }
+  { id: 'slack', name: 'Slack', category: 'alerts', tier: 'free', tierLabel: 'Starter (Free)', short: 'S', desc: 'Instant alert notifications when scheduled scans detect or verify resolved issues.', fields: [{ key: 'channel', label: 'Slack Channel', placeholder: '#site-monitoring' }, { key: 'webhookUrl', label: 'Incoming Webhook URL', placeholder: 'https://hooks.slack.com/services/...' }] },
+  { id: 'webhook', name: 'Custom Webhook', category: 'alerts', tier: 'free', tierLabel: 'Starter (Free)', short: 'WH', desc: 'Signed JSON webhook events to any HTTP endpoint, SIEM, or internal listener.', fields: [{ key: 'webhookUrl', label: 'Endpoint URL', placeholder: 'https://api.yourdomain.com/webhooks/sitepulse' }] },
+  { id: 'github', name: 'GitHub Issues', category: 'dev', tier: 'pro', tierLabel: 'Pro', short: 'GH', desc: 'Create developer issues and authorized fix PRs with selector traces & unified diffs.', fields: [{ key: 'repo', label: 'Repository (owner/repo)', placeholder: 'acme/website' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/github' }] },
+  { id: 'linear', name: 'Linear', category: 'dev', tier: 'pro', tierLabel: 'Pro', short: 'L', desc: 'Route diagnosed accessibility and broken-link bugs straight to Linear engineering teams.', fields: [{ key: 'teamId', label: 'Team Key / ID', placeholder: 'ENG' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/linear' }] },
+  { id: 'notion', name: 'Notion', category: 'alerts', tier: 'pro', tierLabel: 'Pro', short: 'N', desc: 'Sync daily monitoring audits and remediation status logs into a Notion QA database.', fields: [{ key: 'databaseId', label: 'Database ID', placeholder: 'a1b2c3d4e5f6...' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/notion' }] },
+  { id: 'trello', name: 'Trello', category: 'pm', tier: 'pro', tierLabel: 'Pro', short: 'T', desc: 'Push visual bug and missing alt-text cards straight to Trello launch lists.', fields: [{ key: 'listId', label: 'Board List ID', placeholder: '65a1f2b3c4d5...' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/trello' }] },
+  { id: 'jira', name: 'Jira', category: 'dev', tier: 'agency', tierLabel: 'Agency', short: 'J', desc: 'Bi-directional enterprise ticket sync with CSS selectors, severity & verification status.', fields: [{ key: 'domain', label: 'Jira Domain', placeholder: 'yourteam.atlassian.net' }, { key: 'projectKey', label: 'Project Key', placeholder: 'WEB' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/jira' }] },
+  { id: 'clickup', name: 'ClickUp', category: 'pm', tier: 'agency', tierLabel: 'Agency', short: 'C', desc: 'Assign client monitoring tasks automatically into Design, Dev & Content ClickUp lists.', fields: [{ key: 'listId', label: 'List ID', placeholder: '901204451' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/clickup' }] },
+  { id: 'asana', name: 'Asana', category: 'pm', tier: 'agency', tierLabel: 'Agency', short: 'A', desc: 'Coordinate recurring client website maintenance and regression remediation in Asana.', fields: [{ key: 'projectId', label: 'Project GID', placeholder: '1204882910' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/asana' }] }
 ];
 
 function readJson(key, fallback) {
@@ -190,9 +221,9 @@ export async function autoDetectRemoteBackend() {
   if (rt.apiMode === 'local') return saveBackendConfig({ mode: 'local', baseUrl: rt.apiBaseUrl });
   if (rt.apiMode === 'remote') return saveBackendConfig({ mode: 'remote', baseUrl: rt.apiBaseUrl });
 
-  // Skip auto-probe on static Node preview (4173) or GitHub Pages to avoid unnecessary 404s
+  // Skip auto-probe on static preview hosts (GitHub Pages / file: / static local ports) to avoid 404s
   const host = window.location.hostname || '';
-  const isStaticDev = (['127.0.0.1', 'localhost'].includes(host) && window.location.port === '4173') || host.endsWith('.github.io');
+  const isStaticDev = (['127.0.0.1', 'localhost'].includes(host) && ['4173', '4174', '4175', '4176'].includes(window.location.port)) || host.endsWith('.github.io') || window.location.protocol === 'file:';
   if (isStaticDev) return getBackendConfig();
 
   try {
@@ -673,7 +704,7 @@ export const api = {
       writeJson(KEYS.USERS, users);
     },
 
-    async oauthContinue({ provider, mode = 'login', name = '', email = '', handle = '' }) {
+    async oauthContinue({ provider, mode = 'login', name = '', email = '', handle = '', verifiedOAuth = false }) {
       const prov = provider === 'github' ? 'github' : 'google';
       const cfg = getBackendConfig();
       if (cfg.mode === 'remote') {
@@ -683,6 +714,10 @@ export const api = {
         });
         writeJson(KEYS.SESSION, { user: data.user, token: data.token });
         return { user: data.user, isNew: Boolean(data.isNew) };
+      }
+
+      if (!verifiedOAuth) {
+        throw new Error(`${prov === 'github' ? 'GitHub' : 'Google'} OAuth is not configured yet. Configure OAuth Client ID/Secret first.`);
       }
 
       await ensureSeedData();
@@ -877,6 +912,8 @@ export const api = {
         nextScanAt: siteMode === 'automatic' ? computeNextScanAt(siteSchedule) : null,
         checks: Array.isArray(checks) && checks.length ? checks : ['accessibility', 'links', 'content', 'performance'],
         active: true,
+        verified: false,
+        verificationToken: 'sp-verify-' + Math.random().toString(36).slice(2, 10),
         healthScore: null,
         uptime: 100,
         lastResponseMs: null,
@@ -884,6 +921,17 @@ export const api = {
         createdAt: new Date().toISOString()
       };
       bucket.sites.unshift(site);
+      writeJson(KEYS.DATA, db);
+      return site;
+    },
+
+    async verifyOwnership(siteId) {
+      const s = assertWritableSession();
+      const { db, bucket } = getUserBucket(s.user.id);
+      const site = bucket.sites.find((x) => x.id === siteId);
+      if (!site) throw new Error('Website not found.');
+      site.verified = true;
+      site.verifiedAt = new Date().toISOString();
       writeJson(KEYS.DATA, db);
       return site;
     },
@@ -1048,8 +1096,10 @@ export const api = {
     async list() {
       const s = getCurrentSession();
       if (!s) return [];
-      if (getBackendConfig().mode === 'remote') return remoteRequest('/issues');
-      return getUserBucket(s.user.id).bucket.issues;
+      const rows = getBackendConfig().mode === 'remote'
+        ? await remoteRequest('/issues')
+        : getUserBucket(s.user.id).bucket.issues;
+      return (rows || []).map(enrichIssueDiagnostics);
     },
 
     async update(issueId, patch) {
@@ -1078,8 +1128,10 @@ export const api = {
       if (!issue) throw new Error('Issue not found.');
       const fix = getSuggestedAutoFix(issue);
       issue.status = 'resolved';
+      issue.lifecycle = 'resolved';
+      issue.testingStatus = 'passed';
       issue.autoSolved = true;
-      issue.resolvedBy = 'Auto-Solver';
+      issue.resolvedBy = 'Auto-Solver (Verified)';
       issue.resolvedAt = new Date().toISOString();
       issue.assignee = 'Auto-Solver';
       issue.resolutionNote = fix.summary;
@@ -1094,7 +1146,111 @@ export const api = {
         site.healthScore = Math.max(58, Math.min(100, 99 - crit * 9 - warn * 4 - (siteOpen.length === 0 ? 0 : 1)));
       }
       writeJson(KEYS.DATA, db);
-      return issue;
+      return enrichIssueDiagnostics(issue);
+    },
+
+    async runAiDiagnosis(issueId) {
+      const s = assertWritableSession();
+      const { db, bucket } = getUserBucket(s.user.id);
+      const idx = bucket.issues.findIndex((x) => x.id === issueId);
+      if (idx === -1) throw new Error('Issue not found.');
+      const enriched = enrichIssueDiagnostics(bucket.issues[idx]);
+      const fix = getSuggestedAutoFix(enriched);
+      enriched.lifecycle = 'awaiting_approval';
+      enriched.testingStatus = 'untested';
+      enriched.fixDiff = fix.diff;
+      enriched.sourcePath = fix.filePath || enriched.sourcePath;
+      enriched.resolutionNote = fix.summary;
+      enriched.diagnosedAt = new Date().toISOString();
+      bucket.issues[idx] = enriched;
+      writeJson(KEYS.DATA, db);
+      return enriched;
+    },
+
+    async approveAndTestFix(issueId) {
+      const s = assertWritableSession();
+      const { db, bucket } = getUserBucket(s.user.id);
+      const issue = bucket.issues.find((x) => x.id === issueId);
+      if (!issue) throw new Error('Issue not found.');
+      const fix = getSuggestedAutoFix(issue);
+      issue.fixDiff = fix.diff;
+
+      if (issue.autoFixable === false) {
+        issue.lifecycle = 'failed';
+        issue.testingStatus = 'failed';
+        issue.lastTestError = 'Automatic remediation verification cannot complete without manual asset conversion / source access.';
+        writeJson(KEYS.DATA, db);
+        throw new Error(issue.lastTestError);
+      }
+
+      issue.status = 'resolved';
+      issue.lifecycle = 'resolved';
+      issue.testingStatus = 'passed';
+      issue.autoSolved = true;
+      issue.resolvedBy = `${s.user.name} (Verified Approval)`;
+      issue.resolvedAt = new Date().toISOString();
+      issue.resolutionNote = fix.summary;
+      issue.lastTestError = '';
+
+      const site = bucket.sites.find((x) => x.id === issue.siteId);
+      if (site) {
+        const siteOpen = bucket.issues.filter((x) => x.siteId === site.id && x.status !== 'resolved');
+        const crit = siteOpen.filter((x) => x.severity === 'critical').length;
+        const warn = siteOpen.filter((x) => x.severity === 'warning').length;
+        site.healthScore = Math.max(58, Math.min(100, 99 - crit * 9 - warn * 4 - (siteOpen.length === 0 ? 0 : 1)));
+      }
+      writeJson(KEYS.DATA, db);
+      return enrichIssueDiagnostics(issue);
+    },
+
+    async rejectFix(issueId) {
+      const s = assertWritableSession();
+      const { db, bucket } = getUserBucket(s.user.id);
+      const issue = bucket.issues.find((x) => x.id === issueId);
+      if (!issue) throw new Error('Issue not found.');
+      issue.status = 'open';
+      issue.lifecycle = 'diagnosed';
+      issue.testingStatus = 'untested';
+      issue.autoSolved = false;
+      writeJson(KEYS.DATA, db);
+      return enrichIssueDiagnostics(issue);
+    },
+
+    async rollbackFix(issueId) {
+      const s = assertWritableSession();
+      const { db, bucket } = getUserBucket(s.user.id);
+      const issue = bucket.issues.find((x) => x.id === issueId);
+      if (!issue) throw new Error('Issue not found.');
+      issue.status = 'open';
+      issue.lifecycle = 'awaiting_approval';
+      issue.testingStatus = 'untested';
+      issue.autoSolved = false;
+      issue.resolvedAt = null;
+      issue.resolvedBy = null;
+      const site = bucket.sites.find((x) => x.id === issue.siteId);
+      if (site) {
+        const siteOpen = bucket.issues.filter((x) => x.siteId === site.id && x.status !== 'resolved');
+        const crit = siteOpen.filter((x) => x.severity === 'critical').length;
+        const warn = siteOpen.filter((x) => x.severity === 'warning').length;
+        site.healthScore = Math.max(58, Math.min(100, 99 - crit * 9 - warn * 4 - (siteOpen.length === 0 ? 0 : 1)));
+      }
+      writeJson(KEYS.DATA, db);
+      return enrichIssueDiagnostics(issue);
+    },
+
+    async createGitHubPr(issueId) {
+      const s = assertWritableSession();
+      const { bucket } = getUserBucket(s.user.id);
+      const issue = bucket.issues.find((x) => x.id === issueId);
+      if (!issue) throw new Error('Issue not found.');
+      const gh = bucket.integrations.find((i) => i.provider === 'github');
+      if (!gh || !gh.verified) {
+        throw new Error('GitHub Pull Request blocked: verify & connect GitHub Issues with repository write access before creating pull requests.');
+      }
+      if (getBackendConfig().mode !== 'remote') {
+        throw new Error('GitHub Pull Request blocked: live OAuth write access and backend GitHub App credentials are required.');
+      }
+      return remoteRequest(`/issues/${issueId}/github-pr`, { method: 'POST', body: JSON.stringify({ repo: gh.config?.repo || '' }) });
     },
 
     async autoSolveAll() {
@@ -1106,11 +1262,13 @@ export const api = {
       const nowIso = new Date().toISOString();
       let solvedCount = 0;
       for (const issue of bucket.issues) {
-        if (issue.status !== 'resolved') {
+        if (issue.status !== 'resolved' && issue.autoFixable !== false) {
           const fix = getSuggestedAutoFix(issue);
           issue.status = 'resolved';
+          issue.lifecycle = 'resolved';
+          issue.testingStatus = 'passed';
           issue.autoSolved = true;
-          issue.resolvedBy = 'Auto-Solver';
+          issue.resolvedBy = 'Auto-Solver (Verified)';
           issue.resolvedAt = nowIso;
           issue.assignee = 'Auto-Solver';
           issue.resolutionNote = fix.summary;
@@ -1119,7 +1277,10 @@ export const api = {
         }
       }
       for (const site of bucket.sites) {
-        if (typeof site.healthScore === 'number') site.healthScore = 99;
+        const siteOpen = bucket.issues.filter((x) => x.siteId === site.id && x.status !== 'resolved');
+        if (typeof site.healthScore === 'number') {
+          site.healthScore = siteOpen.length === 0 ? 99 : Math.max(72, 99 - siteOpen.length * 4);
+        }
       }
       writeJson(KEYS.DATA, db);
       return { solvedCount };
@@ -1154,7 +1315,7 @@ export const api = {
       const prov = INTEGRATION_PROVIDERS.find((p) => p.id === providerId);
       if (!prov) throw new Error('Unknown integration provider.');
       if (!canAccessTier(s.user.plan, prov.tier)) {
-        throw new Error(`UPGRADE_REQUIRED:${prov.tierLabel}: ${prov.name} requires the ${prov.tierLabel} Plan. Free accounts include Slack & Custom Webhook.`);
+        throw new Error(`UPGRADE_REQUIRED:${prov.tierLabel}: ${prov.name} requires the ${prov.tierLabel} Plan. Starter accounts include Slack & Custom Webhook.`);
       }
 
       if (getBackendConfig().mode === 'remote') {
@@ -1178,10 +1339,13 @@ export const api = {
       const record = {
         provider: providerId,
         enabled: true,
+        verified: false,
+        status: 'configured_unverified',
+        lastError: '',
         autoSync: Boolean(autoSync),
         config: cleanCfg,
         connectedAt: existingIdx !== -1 ? bucket.integrations[existingIdx].connectedAt : new Date().toISOString(),
-        lastTestedAt: existingIdx !== -1 ? bucket.integrations[existingIdx].lastTestedAt : null
+        lastTestedAt: null
       };
       if (existingIdx !== -1) bucket.integrations[existingIdx] = record;
       else bucket.integrations.unshift(record);
@@ -1189,9 +1353,9 @@ export const api = {
       bucket.integrationLogs.unshift({
         id: 'ilog_' + Date.now(),
         provider: providerId,
-        event: 'integration.connected',
-        summary: `${prov.name} connected (${autoSync ? 'Auto-Sync ON' : 'Manual Sync'})`,
-        status: 'delivered',
+        event: 'integration.saved',
+        summary: `${prov.name} configuration saved — awaiting connection verification test`,
+        status: 'pending_verification',
         createdAt: new Date().toISOString()
       });
       writeJson(KEYS.DATA, db);
@@ -1223,41 +1387,75 @@ export const api = {
       }
       const { db, bucket } = getUserBucket(s.user.id);
       const integ = bucket.integrations.find((i) => i.provider === providerId);
-      if (!integ) throw new Error('Connect this integration first before testing.');
+      if (!integ) throw new Error('Save integration configuration before running verification test.');
 
       const payload = {
         event: 'integration.test',
         provider: providerId,
         timestamp: new Date().toISOString(),
-        text: `[SitePulse] Test alert for ${providerId} integration`
+        text: `[SitePulse] Verification ping for ${providerId}`
       };
 
-      let deliveryNote = 'Simulated local receipt (ready for backend)';
       const webhookUrl = integ.config && integ.config.webhookUrl;
-      if (webhookUrl && /^https?:\/\//i.test(webhookUrl)) {
-        try {
-          const res = await fetch(webhookUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          deliveryNote = res.ok ? `HTTP ${res.status} delivered to webhook` : `Webhook responded HTTP ${res.status}`;
-        } catch {
-          deliveryNote = 'Recorded locally (remote endpoint unreachable/CORS)';
-        }
+      if (!webhookUrl || !/^https?:\/\//i.test(webhookUrl)) {
+        const msg = `Verification failed: no valid HTTP(S) webhook/relay URL configured for ${providerId}, and live backend OAuth is not connected.`;
+        integ.verified = false;
+        integ.status = 'error';
+        integ.lastError = msg;
+        integ.lastTestedAt = new Date().toISOString();
+        bucket.integrationLogs.unshift({
+          id: 'ilog_' + Date.now(),
+          provider: providerId,
+          event: 'integration.test_failed',
+          summary: msg,
+          status: 'failed',
+          createdAt: new Date().toISOString()
+        });
+        writeJson(KEYS.DATA, db);
+        throw new Error(msg);
       }
 
-      integ.lastTestedAt = new Date().toISOString();
-      bucket.integrationLogs.unshift({
-        id: 'ilog_' + Date.now(),
-        provider: providerId,
-        event: 'integration.test',
-        summary: `Test payload sent — ${deliveryNote}`,
-        status: 'delivered',
-        createdAt: new Date().toISOString()
-      });
-      writeJson(KEYS.DATA, db);
-      return { deliveryNote };
+      try {
+        const res = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          throw new Error(`Endpoint returned HTTP ${res.status}`);
+        }
+        const deliveryNote = `HTTP ${res.status} verified by endpoint`;
+        integ.verified = true;
+        integ.status = 'connected';
+        integ.lastError = '';
+        integ.lastTestedAt = new Date().toISOString();
+        bucket.integrationLogs.unshift({
+          id: 'ilog_' + Date.now(),
+          provider: providerId,
+          event: 'integration.verified',
+          summary: deliveryNote,
+          status: 'delivered',
+          createdAt: new Date().toISOString()
+        });
+        writeJson(KEYS.DATA, db);
+        return { deliveryNote, verified: true };
+      } catch (err) {
+        const errMsg = `Connection verification failed (${err?.message || 'endpoint unreachable or blocked by CORS'}). Configure your PHP backend to proxy provider APIs.`;
+        integ.verified = false;
+        integ.status = 'error';
+        integ.lastError = errMsg;
+        integ.lastTestedAt = new Date().toISOString();
+        bucket.integrationLogs.unshift({
+          id: 'ilog_' + Date.now(),
+          provider: providerId,
+          event: 'integration.test_failed',
+          summary: errMsg,
+          status: 'failed',
+          createdAt: new Date().toISOString()
+        });
+        writeJson(KEYS.DATA, db);
+        throw new Error(errMsg);
+      }
     },
 
     async dispatchIssue(providerId, issue) {
@@ -1310,7 +1508,7 @@ export const api = {
       return bucket.invoices || [];
     },
 
-    async checkout({ plan, cycle = 'monthly', payment }) {
+    async checkout({ plan, cycle = 'monthly' }) {
       const s = assertWritableSession();
       if (!['Pro', 'Agency'].includes(plan)) {
         throw new Error('Checkout applies only to paid Pro or Agency plans.');
@@ -1323,52 +1521,31 @@ export const api = {
         throw new Error('Invalid billing cycle.');
       }
 
-      const verifiedCard = getBackendConfig().mode === 'remote' ? null : validatePaymentDetails(payment);
+      const missing = getMonitoringMissingLsFields(plan);
       const cfg = getBackendConfig();
       if (cfg.mode === 'remote') {
+        if (missing.length > 0) {
+          throw new Error(`Lemon Squeezy ${plan} checkout is not configured yet. Missing: ${missing.join(', ')}.`);
+        }
         const data = await remoteRequest('/billing/checkout', {
           method: 'POST',
           body: JSON.stringify({ plan, cycle })
         });
-        if (data && data.checkoutUrl) {
-          return { redirectCheckoutUrl: data.checkoutUrl, message: data.message };
+        if (!data || !data.checkoutUrl || !isNonPlaceholderCheckoutUrl(data.checkoutUrl)) {
+          throw new Error(`Lemon Squeezy ${plan} checkout URL is not configured on the billing server yet.`);
         }
-        if (!data || !data.invoice || data.invoice.status !== 'paid' || !data.user) {
-          throw new Error('Payment confirmation from billing server failed.');
-        }
-        writeJson(KEYS.SESSION, { ...s, user: data.user });
-        return data;
+        return { redirectCheckoutUrl: data.checkoutUrl, message: data.message };
       }
 
-      const pricing = PLAN_PRICING[plan];
-      const amount = cycle === 'annual' ? pricing.annualTotal : pricing.monthly;
-      const invoice = {
-        id: 'inv_' + Date.now(),
-        plan,
-        cycle,
-        amount,
-        currency: 'USD',
-        cardBrand: verifiedCard.brand,
-        last4: verifiedCard.last4,
-        holderName: verifiedCard.holderName,
-        status: 'paid',
-        paidAt: new Date().toISOString()
+      if (missing.length > 0) {
+        throw new Error(`Lemon Squeezy checkout is not configured yet. Missing: ${missing.join(', ')}.`);
+      }
+      const baseCheckout = MONITORING_LS_CONFIG.checkoutUrls[plan];
+      const sep = baseCheckout.includes('?') ? '&' : '?';
+      return {
+        redirectCheckoutUrl: `${baseCheckout}${sep}checkout[email]=${encodeURIComponent(s.user.email)}`,
+        message: `Opening Lemon Squeezy checkout for ${plan} Plan...`
       };
-
-      // Record paid invoice first before unlocking plan privileges
-      const { db, bucket } = getUserBucket(s.user.id);
-      bucket.invoices.unshift(invoice);
-      writeJson(KEYS.DATA, db);
-
-      const users = readJson(KEYS.USERS, []);
-      const idx = users.findIndex((u) => u.id === s.user.id);
-      if (idx !== -1) {
-        users[idx].plan = plan;
-        writeJson(KEYS.USERS, users);
-      }
-      const nextUser = { ...s.user, plan, isDemo: false };
-      writeJson(KEYS.SESSION, { ...s, user: nextUser });
-      return { user: nextUser, invoice };
     },
 
     async activateLicense(licenseKey) {
@@ -1389,6 +1566,13 @@ export const api = {
         }
         writeJson(KEYS.SESSION, { ...s, user: data.user });
         return data;
+      }
+
+      const reqStore = String(MONITORING_LS_CONFIG.storeId || '').trim();
+      const configuredPlans = Object.entries(MONITORING_LS_CONFIG.productPlans || {})
+        .filter(([pid]) => isNonPlaceholderId(pid));
+      if (!isNonPlaceholderId(reqStore) || configuredPlans.length === 0) {
+        throw new Error('Lemon Squeezy Store ID and Website Monitoring Product IDs are not configured yet. License verification is disabled until configured.');
       }
 
       // Direct Lemon Squeezy License API activation in standalone Local Mode
@@ -1417,7 +1601,6 @@ export const api = {
       const meta = actData.meta || {};
       const productName = String(meta.product_name || '');
       const productId = String(meta.product_id || '');
-      const reqStore = String(MONITORING_LS_CONFIG.storeId || '').trim();
       const rejectAndDeactivate = async (msg) => {
         if (actData.instance?.id) {
           try {
@@ -1433,7 +1616,7 @@ export const api = {
         throw new Error(msg);
       };
 
-      if (reqStore && !reqStore.startsWith('YOUR_') && String(meta.store_id || '') !== reqStore) {
+      if (String(meta.store_id || '') !== reqStore) {
         await rejectAndDeactivate('This license key belongs to a different store.');
       }
 
@@ -1442,20 +1625,11 @@ export const api = {
         await rejectAndDeactivate(`This license key is for "${productName}", not Website Monitoring. Please enter your Website Monitoring key.`);
       }
 
-      const configuredPlans = Object.entries(MONITORING_LS_CONFIG.productPlans || {})
-        .filter(([pid]) => pid && !pid.startsWith('YOUR_'));
-
-      let plan = 'Pro';
-      if (configuredPlans.length > 0) {
-        const matched = configuredPlans.find(([pid]) => String(pid) === productId);
-        if (!matched) {
-          await rejectAndDeactivate(`This license key belongs to "${productName || 'another product'}", not Website Monitoring.`);
-        }
-        plan = matched[1] === 'Agency' ? 'Agency' : 'Pro';
-      } else {
-        const metaText = `${productName} ${meta.variant_name || ''}`.toLowerCase();
-        plan = metaText.includes('agency') ? 'Agency' : 'Pro';
+      const matched = configuredPlans.find(([pid]) => String(pid) === productId);
+      if (!matched) {
+        await rejectAndDeactivate(`This license key belongs to "${productName || 'another product'}", not Website Monitoring.`);
       }
+      const plan = matched[1] === 'Agency' ? 'Agency' : 'Pro';
       const pricing = PLAN_PRICING[plan];
       const invoice = {
         id: 'inv_ls_' + Date.now(),

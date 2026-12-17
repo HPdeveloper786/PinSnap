@@ -133,7 +133,7 @@ Origin: https://staging.client-site.com</div>
       badge: 'Website Monitoring \u2022 NEW',
       badgeClass: 'tour-badge monitoring',
       title: 'Website issues, found automatically after launch',
-      desc: 'Run scheduled scans (first 10 pages free) to flag low contrast, missing alt text, broken links & content quality issues right on the page.',
+      desc: 'Run scheduled scans (Starter Free: up to 3 websites, 10 pages/scan) to flag low contrast, missing alt text, broken links & content quality issues right on the page.',
       bullets: [
         'Accessibility checks: low contrast & missing alt text',
         'Automatic broken 404 link & asset detection',
@@ -422,13 +422,20 @@ Hi team \u2014 I spotted missing meta descriptions, 4 unlabelled images &amp; 2 
           }
         }
         if (monitorToast) {
-          monitorToast.textContent = `Scheduled scan frequency set to: ${activeSchedule}. First 10 pages remain free.`;
+          monitorToast.textContent = `Scheduled scan frequency set to: ${activeSchedule}. Starter Free covers up to 3 sites (10 pages/scan).`;
         }
       });
     });
 
+    const isStaticHost = () => window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:';
     const runLiveScan = async (targetUrl) => {
       if (!targetUrl) return;
+      if (isStaticHost()) {
+        if (monitorToast) {
+          monitorToast.textContent = `Interactive preview active for ${targetUrl}. Launch Website Monitoring workspace to configure backend scans.`;
+        }
+        return;
+      }
       if (scanBtn) {
         scanBtn.disabled = true;
         scanBtn.textContent = 'Scanning...';
