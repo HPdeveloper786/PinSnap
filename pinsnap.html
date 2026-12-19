@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PinSnap — Visual Bug &amp; Client Feedback for Chrome</title>
+  <meta name="description" content="Click any element on live websites or localhost to pin visual feedback with auto-captured screenshots, CSS selectors, viewport info, and console errors." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="mega-nav.css" />
+</head>
+<body class="theme-obsidian">
+  <header class="site-nav" id="site-nav">
+    <div class="site-nav-inner">
+      <a class="site-brand" href="/">
+        <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0D1729"/><rect x="0.75" y="0.75" width="38.5" height="38.5" rx="9.25" stroke="#243247" stroke-width="1.5"/><path d="M20 8L30.5 14V26L20 32L9.5 26V14L20 8Z" stroke="#3B82F6" stroke-width="1.6" stroke-linejoin="round" opacity="0.65"/><path d="M9.5 14L20 20L30.5 14M20 20V32" stroke="#22D3EE" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/><circle cx="20" cy="20" r="4.2" fill="#3B82F6" stroke="#F8FAFC" stroke-width="1.4"/><path d="M14.5 17.5L16.5 18.8M25.5 17.5L23.5 18.8M14 22.5L16.4 21.4M26 22.5L23.6 21.4" stroke="#22D3EE" stroke-width="1.5" stroke-linecap="round"/><circle cx="20" cy="8" r="2.2" fill="#22D3EE"/><circle cx="30.5" cy="14" r="2.2" fill="#3B82F6"/><circle cx="30.5" cy="26" r="2.2" fill="#22D3EE"/><circle cx="20" cy="32" r="2.2" fill="#3B82F6"/><circle cx="9.5" cy="26" r="2.2" fill="#22D3EE"/><circle cx="9.5" cy="14" r="2.2" fill="#3B82F6"/></svg>
+        <span>Detect<span style="color:#22D3EE">Bug</span></span>
+      </a>
+      <button type="button" class="site-nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
+        <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
+      </button>
+      <div class="site-nav-menu" id="site-nav-menu">
+        <nav class="site-nav-links" aria-label="Primary navigation">
+          <a class="site-nav-link" href="/">Home</a>
+          <div class="site-nav-dropdown" id="product-dropdown">
+            <button type="button" class="site-nav-trigger is-current" id="product-trigger" aria-expanded="false" aria-controls="mega-panel">
+              <span>Product</span>
+              <svg class="site-nav-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            <div class="mega-panel" id="mega-panel" role="region" aria-label="Products and integrations">
+              <div class="mega-col-products">
+                <div class="mega-label">Products</div>
+                <div class="mega-product-list">
+                  <a class="mega-product-card is-current" href="pinsnap.html" aria-current="page"><span class="mega-icon pinsnap" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg></span><div><span class="mega-product-title">PinSnap</span><span class="mega-product-desc">Visual bug &amp; client feedback right where you see it, with console &amp; XHR logs.</span></div></a>
+                  <a class="mega-product-card" href="auditsnap.html"><span class="mega-icon auditsnap" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg></span><div><span class="mega-product-title">AuditSnap</span><span class="mega-product-desc">1-click 18-point SEO, speed &amp; accessibility audits plus white-label cold pitches.</span></div></a>
+                  <a class="mega-product-card" href="/website-monitoring"><span class="mega-icon monitoring" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" /></svg></span><div><span class="mega-product-title">DetectBug <span class="mega-badge-new">BuildMesh</span></span><span class="mega-product-desc">Automated checks that keep running after launch — accessibility, links &amp; content.</span></div></a>
+                </div>
+              </div>
+              <div class="mega-col-integrations">
+                <div class="mega-label">Integrations</div>
+                <div class="mega-int-list">
+                  <a class="mega-int-item" href="/#int-jira"><span class="mega-int-badge" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 12l10 10 10-10z" /></svg></span><span>Jira <span class="mega-int-sub">2-way ticket &amp; log sync</span></span></a>
+                  <a class="mega-int-item" href="/#int-linear"><span class="mega-int-badge" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9" /><path d="m7 17 10-10" /></svg></span><span>Linear <span class="mega-int-sub">Clean markdown bug issues</span></span></a>
+                  <a class="mega-int-item" href="/#int-clickup"><span class="mega-int-badge" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="7 13 12 8 17 13" /><polyline points="7 18 12 13 17 18" /></svg></span><span>ClickUp <span class="mega-int-sub">Client QA &amp; audit tasks</span></span></a>
+                </div>
+                <div class="mega-int-icons">
+                  <a class="mega-mini-chip" href="/#int-notion">Notion</a>
+                  <a class="mega-mini-chip" href="/#int-github">GitHub</a>
+                  <a class="mega-mini-chip" href="/#int-asana">Asana</a>
+                  <a class="mega-mini-chip" href="/#int-trello">Trello</a>
+                  <a class="mega-mini-chip" href="/#int-slack">Slack</a>
+                </div>
+                <a class="mega-view-all" href="/#integrations">View all integrations &rarr;</a>
+              </div>
+            </div>
+          </div>
+          <a class="site-nav-link" href="blog.html">Blog</a>
+          <a class="site-nav-link" href="#features">Features</a>
+          <a class="site-nav-link" href="#pricing">Pricing</a>
+          <a class="site-nav-link" href="#faq">FAQ</a>
+        </nav>
+        <div class="site-nav-actions">
+          <a class="site-nav-cta" href="#pricing">Get Pro</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <header class="hero" id="hero">
+    <div class="hero-fx" aria-hidden="true">
+      <div class="hero-spotlight"></div>
+      <div class="hero-reticle" id="hero-reticle"></div>
+      <div class="hero-trails" id="hero-trails"></div>
+    </div>
+    <div class="container">
+      <span class="pill">
+        <span class="pill-dot" aria-hidden="true"></span>
+        Chrome Extension &bull; Manifest V3 &bull; Privacy-First
+      </span>
+      <h1>Visual Bug &amp; Client Feedback in <span class="text-gradient">One Click</span></h1>
+      <p class="lead">
+        Stop chasing cropped screenshots over email. Click any element on live sites or <code>localhost</code> to drop a numbered pin with auto-captured screenshots, CSS selectors, viewport size, and runtime console errors.
+      </p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="#pricing">
+          <span>Get PinSnap Pro — $15/mo</span>
+          <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+        </a>
+        <a class="btn btn-outline" href="#features">See How It Works</a>
+      </div>
+      <div class="trust-row">
+        <span class="trust-item">
+          <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+          Works on localhost &amp; staging
+        </span>
+        <span class="trust-item">
+          <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          Zero &lt;all_urls&gt; permission
+        </span>
+      </div>
+
+      <div class="mockup-wrap">
+        <div class="mockup">
+          <div class="mockup-bar">
+            <div class="mockup-dots" aria-hidden="true">
+              <span class="dot dot-red"></span>
+              <span class="dot dot-amber"></span>
+              <span class="dot dot-green"></span>
+            </div>
+            <span class="mockup-url">https://staging.client-site.com — PinSnap Inspector Active</span>
+            <span class="mockup-live-badge">Interactive Demo</span>
+          </div>
+          <div class="mockup-body">
+            <div class="mock-stage">
+              <div class="mock-stage-label">Click a pin to inspect its captured metadata</div>
+
+              <button type="button" class="mock-pin-btn is-active" data-pin="0" aria-pressed="true">
+                <span class="mock-pin">1</span>
+                <strong>Checkout CTA Button</strong>
+                <span class="mock-pin-meta">Clicked element highlighted with red arrow &amp; viewport telemetry.</span>
+              </button>
+
+              <button type="button" class="mock-pin-btn is-resolved" data-pin="1" aria-pressed="false">
+                <span class="mock-pin mock-pin-green">2</span>
+                <strong>Hero Headline Contrast — Resolved</strong>
+                <span class="mock-pin-meta">Client updated copy &amp; marked Resolved via Live Share Link.</span>
+              </button>
+
+              <button type="button" class="mock-pin-btn" data-pin="2" aria-pressed="false">
+                <span class="mock-pin mock-pin-indigo">3</span>
+                <strong>Cart Summary Failed Fetch (500)</strong>
+                <span class="mock-pin-meta">Auto-captured console error &amp; failed XHR latency without DevTools open.</span>
+              </button>
+            </div>
+
+            <div class="mock-card" id="mock-card" aria-live="polite">
+              <div>
+                <div class="mock-card-head">
+                  <strong id="mock-card-title">Pin #1 &bull; Bug Report</strong>
+                  <span class="tag-badge tag-bug" id="mock-card-badge">High Priority</span>
+                </div>
+                <p id="mock-card-note">"Button shifts right on 1440px viewport and triggers checkout 500 error."</p>
+                <pre id="mock-card-trace">Selector: #checkout-cta
+Viewport: 1440x900 (DPR 2)
+Network: POST 500 /cart/summary (412ms)
+Console: Timed out loading summary</pre>
+              </div>
+              <div class="mock-export-pills">
+                <span class="export-pill">Arrow &amp; Blur</span>
+                <span class="export-pill">Live Share Link</span>
+                <span class="export-pill">Slack Webhook</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="section section-alt" id="features">
+    <div class="container">
+      <div class="section-eyebrow reveal">Workflow</div>
+      <h2 class="section-title reveal">Built for Freelancers, QA &amp; Small Agencies</h2>
+      <p class="section-sub reveal">Everything you need for fast visual sign-offs without $50+/month enterprise seat taxes.</p>
+
+      <div class="grid-3">
+        <article class="card reveal" style="--reveal-delay: 0ms">
+          <div class="card-head">
+            <span class="icon-box" aria-hidden="true">
+              <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+            </span>
+            <span class="step-badge">01</span>
+          </div>
+          <h3>Pin, Draw Arrows &amp; Blur PII</h3>
+          <p>Hover and click any element on staging sites or <code>localhost</code>. Drag the pin box anywhere, draw red arrows, or blur sensitive data before saving.</p>
+        </article>
+
+        <article class="card reveal" style="--reveal-delay: 90ms">
+          <div class="card-head">
+            <span class="icon-box" aria-hidden="true">
+              <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="4 17 10 11 4 5" />
+                <line x1="12" y1="19" x2="20" y2="19" />
+              </svg>
+            </span>
+            <span class="step-badge">02</span>
+          </div>
+          <h3>Auto Console &amp; Network Errors</h3>
+          <p>Every pin automatically records CSS selector, XPath, viewport size, DPR, annotated screenshot, runtime console errors, and failed <code>fetch</code>/XHR calls.</p>
+        </article>
+
+        <article class="card reveal" style="--reveal-delay: 180ms">
+          <div class="card-head">
+            <span class="icon-box" aria-hidden="true">
+              <svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+            </span>
+            <span class="step-badge">03</span>
+          </div>
+          <h3>Live Share &amp; Webhook Alerts</h3>
+          <p>Export Client HTML or Markdown for free, or share 1 All-in-One Live Link in Pro with Slack/Discord alerts whenever clients edit or resolve pins.</p>
+        </article>
+      </div>
+
+      <div class="compare-box reveal">
+        <div class="compare-item">
+          <span class="icon-wrap" aria-hidden="true">
+            <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+              <path d="M12 18V6" />
+            </svg>
+          </span>
+          <div>
+            <strong>Fair Solo &amp; Studio Pricing</strong>
+            <span>$15/mo or $49 lifetime instead of $49–$199/mo agency tiers.</span>
+          </div>
+        </div>
+        <div class="compare-item">
+          <span class="icon-wrap" aria-hidden="true">
+            <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <polyline points="16 11 18 13 22 9" />
+            </svg>
+          </span>
+          <div>
+            <strong>Zero Client Friction</strong>
+            <span>Clients review, edit descriptions, and mark items Resolved without creating accounts.</span>
+          </div>
+        </div>
+        <div class="compare-item">
+          <span class="icon-wrap" aria-hidden="true">
+            <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+          </span>
+          <div>
+            <strong>Local-First &amp; Lightweight</strong>
+            <span>Uses <code>activeTab</code> only when clicked—never spies on your browsing.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="vs-wrap reveal" id="compare">
+        <table class="vs-table">
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th class="col-pinsnap">PinSnap Pro</th>
+              <th>Enterprise Bug Tools</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Pricing</td>
+              <td class="col-pinsnap">$15/mo or $49 Lifetime</td>
+              <td class="col-other">$49 – $199+/mo recurring seats</td>
+            </tr>
+            <tr>
+              <td>Works on <code>localhost</code> &amp; behind logins</td>
+              <td class="col-pinsnap">Instant (no script embed needed)</td>
+              <td class="col-other">Often requires staging SDK script</td>
+            </tr>
+            <tr>
+              <td>Auto Console &amp; <code>fetch</code>/XHR error capture</td>
+              <td class="col-pinsnap">Included automatically on every pin</td>
+              <td class="col-other">Higher-tier plans only</td>
+            </tr>
+            <tr>
+              <td>Client Sign-off &amp; All-in-One Share Link</td>
+              <td class="col-pinsnap">Zero client login required</td>
+              <td class="col-other">Account invite &amp; onboarding required</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pricing">
+    <div class="container">
+      <div class="section-eyebrow reveal">Pricing</div>
+      <h2 class="section-title reveal">Simple, Transparent Licensing</h2>
+      <p class="section-sub reveal">Start free locally. Unlock unlimited pins with a Lemon Squeezy license key.</p>
+
+      <div class="billing-switch-wrap reveal">
+        <div class="billing-switch" role="group" aria-label="Pro billing option">
+          <button type="button" class="billing-btn is-active" id="bill-monthly" aria-pressed="true">Monthly</button>
+          <button type="button" class="billing-btn" id="bill-lifetime" aria-pressed="false">
+            Lifetime <span class="save-chip">One-Time</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pricing-grid">
+        <div class="price-card reveal" style="--reveal-delay: 0ms">
+          <h3>Free Starter</h3>
+          <p class="price-desc">Ideal for quick client checks &amp; daily QA</p>
+          <div class="price">$0 <span>forever</span></div>
+          <ul class="list">
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>5 pins per day across all sites</span>
+            </li>
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Arrow &amp; blur screenshot annotations</span>
+            </li>
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Console &amp; failed fetch/XHR error logs</span>
+            </li>
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Download Client HTML &amp; Copy Markdown</span>
+            </li>
+          </ul>
+          <a class="btn btn-outline" href="#features">Included in Extension</a>
+        </div>
+
+        <div class="price-card featured reveal" style="--reveal-delay: 100ms">
+          <span class="popular-badge">Best Value</span>
+          <h3>PinSnap Pro</h3>
+          <p class="price-desc">For freelancers, QA leads &amp; studios shipping fast</p>
+          <div class="price" id="pro-price-display">$15 <span>/ month (or $49 lifetime)</span></div>
+          <ul class="list">
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Unlimited pins across all pages &amp; sites</span>
+            </li>
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>All-in-One Live Share Links (all pins in 1 link)</span>
+            </li>
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Recipient description edits &amp; Open/Resolved sync</span>
+            </li>
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Slack &amp; Discord webhook alerts on updates</span>
+            </li>
+            <li>
+              <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              <span>Full annotated screenshot &amp; HTML downloads</span>
+            </li>
+          </ul>
+          <!-- Checkout configured via pricing-config.js -->
+          <a class="btn btn-primary" role="button" aria-disabled="true" data-ls-checkout="pinsnap">Buy License Key</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="faq">
+    <div class="container">
+      <div class="section-eyebrow reveal">FAQ</div>
+      <h2 class="section-title reveal">Common Questions</h2>
+      <p class="section-sub reveal">Quick answers before you install or upgrade.</p>
+      <div class="faq-list">
+        <details class="faq-item reveal" open>
+          <summary>
+            <span>Do my clients need an account or Chrome extension?</span>
+            <svg class="icon faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <p>No. Free users can download a standalone <strong>Client Review HTML</strong> report, and <strong>PinSnap Pro</strong> users can generate an <strong>All-in-One Live Share Link</strong> where clients update pin descriptions and mark items Resolved with zero login.</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>
+            <span>Does it work on localhost and password-protected staging sites?</span>
+            <svg class="icon faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <p>Yes. PinSnap runs directly inside your active browser tab, so it works seamlessly on <code>localhost</code>, staging URLs, and authenticated dashboards.</p>
+        </details>
+        <details class="faq-item reveal">
+          <summary>
+            <span>How does the Pro License Key work?</span>
+            <svg class="icon faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <p>After checkout via Lemon Squeezy, you receive a license key by email. Paste it into the PinSnap popup under <strong>Free &rarr; Activate</strong> to unlock Pro immediately.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="cta-band reveal">
+        <h2>Ready to Ship Cleaner Websites Faster?</h2>
+        <p>Start free with 5 pins per day or unlock unlimited live share links and webhook alerts for $15/mo.</p>
+        <a class="btn btn-primary" href="#pricing">Get PinSnap Pro</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>&copy; 2026 PinSnap. All rights reserved.</div>
+      <div class="footer-links">
+        <a href="/">Home</a>
+        <a href="pinsnap.html">PinSnap</a>
+        <a href="auditsnap.html">AuditSnap</a>
+        <a href="/website-monitoring">Monitoring</a>
+        <a href="blog.html">Blog</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms &amp; Refunds</a>
+        <a href="mailto:info.hpdeveloper@gmail.com">Support</a>
+      </div>
+    </div>
+  </footer>
+  <script src="pricing-config.js"></script>
+  <script src="mega-nav.js"></script>
+  <script src="nav.js"></script>
+</body>
+</html>

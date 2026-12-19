@@ -16,8 +16,8 @@
     document.documentElement.setAttribute('data-theme', clean);
     try { localStorage.setItem(THEME_KEY, clean); } catch {}
     document.querySelectorAll('[data-site-theme-toggle]').forEach((btn) => {
-      btn.innerHTML = clean === 'dark' ? SUN_SVG : MOON_SVG;
-      const label = clean === 'dark' ? 'Switch to Day mode' : 'Switch to Night mode';
+      btn.innerHTML = clean === 'light' ? SUN_SVG : MOON_SVG;
+      const label = clean === 'light' ? 'Day mode (Click for Night mode)' : 'Night mode (Click for Day mode)';
       btn.setAttribute('aria-label', label);
       btn.setAttribute('title', label);
       btn.setAttribute('aria-pressed', String(clean === 'light'));

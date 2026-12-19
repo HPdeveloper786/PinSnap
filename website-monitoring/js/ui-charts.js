@@ -1,3 +1,21 @@
+export function detectAppBase() {
+  const p = window.location.pathname || '/';
+  const m = p.match(/^(.*\/website-monitoring)(?:\/.*)?$/);
+  return m ? m[1] : '';
+}
+
+export const APP_BASE = detectAppBase();
+
+export function wmUrl(target = '/') {
+  const cleanTarget = String(target || '/').replace(/^#/, '');
+  const qIdx = cleanTarget.indexOf('?');
+  const rawPath = qIdx >= 0 ? cleanTarget.slice(0, qIdx) : cleanTarget;
+  const query = qIdx >= 0 ? cleanTarget.slice(qIdx) : '';
+  const normPath = !rawPath || rawPath === '/' ? '' : (rawPath.startsWith('/') ? rawPath : `/${rawPath}`);
+  const fullPath = `${APP_BASE}${normPath}` || '/';
+  return `${fullPath}${query}`;
+}
+
 export function esc(val) {
   return String(val ?? '')
     .replace(/&/g, '&amp;')

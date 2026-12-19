@@ -1,0 +1,4 @@
+/products.html  /  301
+/website-monitoring/index.html  /website-monitoring  301
+/website-monitoring  /website-monitoring/index.html  200
+/website-monitoring/*  /website-monitoring/index.html  200

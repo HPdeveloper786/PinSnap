@@ -367,14 +367,24 @@ button, input, select, textarea {
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface);
-  color: var(--ink-secondary);
+  color: var(--cyan);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
-.theme-toggle-btn:hover { background: var(--bg-subtle); color: var(--ink); }
+.theme-toggle-btn.theme-toggle-mobile {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+}
+html[data-theme="light"] .theme-toggle-btn {
+  color: #D97706;
+}
+.theme-toggle-btn:hover { background: var(--bg-subtle); border-color: var(--primary); color: var(--ink); }
+html[data-theme="light"] .theme-toggle-btn:hover { background: #FFFBEB; border-color: #F59E0B; color: #B45309; }
 
 /* Dashboard Footer / Sidebar Brand Helpers */
 .brand-logo {

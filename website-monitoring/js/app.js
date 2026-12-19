@@ -12,7 +12,7 @@ import {
 } from './api.js';
 import { icons, providerIcon } from './icons.js';
 import { normalizeUrl, runLocalScanSimulation, getSuggestedAutoFix, LIFECYCLE_STAGES } from './scanner.js';
-import { esc, getLifecycleBadge, renderCodeDiffViewer } from './ui-charts.js';
+import { esc, getLifecycleBadge, renderCodeDiffViewer, APP_BASE, wmUrl } from './ui-charts.js';
 import { renderLandingPage } from './views-landing.js';
 import {
   renderOverviewView,
@@ -66,7 +66,7 @@ function savePendingQpUrl(url) {
 
 const state = {
   theme: applyTheme(readSavedTheme()),
-  route: '#/',
+  route: '/',
   redirectAfterAuth: null,
   pendingPlan: null,
   pendingQuickPreviewUrl: readPendingQpUrl(),
@@ -189,33 +189,72 @@ function downloadFile(filename, content, mimeType) {
 /* ---------- Navigation & Protected Route Links ---------- */
 const IS_LOCAL_4173 = ['127.0.0.1', 'localhost'].includes(window.location.hostname) && window.location.port === '4173';
 const CONFIGURED_SITE_BASE = String(window.MONITORING_CONFIG?.mainSiteBase || '').trim().replace(/\/+$/, '');
-const MAIN_SITE_BASE = CONFIGURED_SITE_BASE || (IS_LOCAL_4173 ? 'http://127.0.0.1:4174/docs' : (window.location.pathname.includes('/website-monitoring/') ? '..' : ''));
-const HOME_PAGE = MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/products.html` : '#/';
-const PINSNAP_PAGE = MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/index.html` : 'https://hpdeveloper786.github.io/PinSnap/';
-const AUDITSNAP_PAGE = MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/auditsnap.html` : 'https://hpdeveloper786.github.io/PinSnap/auditsnap.html';
+const SITE_MOUNT_ROOT = APP_BASE.replace(/\/website-monitoring$/, '');
+const MAIN_SITE_BASE = CONFIGURED_SITE_BASE || (IS_LOCAL_4173 ? 'http://127.0.0.1:4176' : '');
+const HOME_PAGE = MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/` : (APP_BASE ? `${SITE_MOUNT_ROOT}/` : wmUrl('/'));
+const PINSNAP_PAGE = MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/pinsnap.html` : (APP_BASE ? `${SITE_MOUNT_ROOT}/pinsnap.html` : 'https://hpdeveloper786.github.io/PinSnap/pinsnap.html');
+const AUDITSNAP_PAGE = MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/auditsnap.html` : (APP_BASE ? `${SITE_MOUNT_ROOT}/auditsnap.html` : 'https://hpdeveloper786.github.io/PinSnap/auditsnap.html');
 
-const DASH_ROUTES = ['#/dashboard', '#/sites', '#/issues', '#/autofix', '#/scans', '#/integrations', '#/settings'];
-const PUBLIC_ROUTES = ['#/', '#/login', '#/signup', '#/verify-email', '#/forgot-password', '#/reset-password', '#/pricing'];
+const DASH_ROUTES = ['/dashboard', '/sites', '/issues', '/autofix', '/scans', '/integrations', '/settings'];
+const PUBLIC_ROUTES = ['/', '/login', '/signup', '/verify-email', '/forgot-password', '/reset-password', '/pricing'];
+const ALL_ROUTES = [...PUBLIC_ROUTES, ...DASH_ROUTES];
 
-function parseRoute() {
-  const raw = window.location.hash || '#/';
-  const [pathPart, queryPart] = raw.split('?');
-  const normalized = [...PUBLIC_ROUTES, ...DASH_ROUTES].includes(pathPart) ? pathPart : '#/';
-  return { route: normalized, params: new URLSearchParams(queryPart || '') };
+function normalizeRouteTarget(target) {
+  const clean = String(target || '/').trim().replace(/^#/, '') || '/';
+  const qIdx = clean.indexOf('?');
+  const pathRaw = qIdx >= 0 ? clean.slice(0, qIdx) : clean;
+  const query = qIdx >= 0 ? clean.slice(qIdx) : '';
+  let rel = pathRaw || '/';
+  if (APP_BASE && rel.startsWith(APP_BASE)) rel = rel.slice(APP_BASE.length) || '/';
+  if (rel === '/index.html' || rel === '') rel = '/';
+  if (rel.length > 1 && rel.endsWith('/')) rel = rel.slice(0, -1);
+  const route = ALL_ROUTES.includes(rel) ? rel : '/';
+  return { route, query };
 }
 
-function navigate(hash) {
-  if (window.location.hash === hash) handleRoute();
-  else window.location.hash = hash;
+function parseRoute() {
+  const hash = window.location.hash || '';
+  const hasOAuthFragment = hash.includes('auth_token=') || hash.includes('access_token=') || hash.includes('oauth_error=');
+  if (!hasOAuthFragment && hash.startsWith('#/')) {
+    const { route, query } = normalizeRouteTarget(hash.slice(1));
+    history.replaceState(null, '', wmUrl(`${route}${query}`));
+    return { route, params: new URLSearchParams(query.replace(/^\?/, '')) };
+  }
+
+  let relPath = window.location.pathname || '/';
+  if (APP_BASE && relPath.startsWith(APP_BASE)) {
+    relPath = relPath.slice(APP_BASE.length) || '/';
+  }
+  if (relPath === '/index.html' || relPath === '') relPath = '/';
+  if (relPath.length > 1 && relPath.endsWith('/')) relPath = relPath.slice(0, -1);
+
+  const normalized = ALL_ROUTES.includes(relPath) ? relPath : '/';
+  const expectedPath = wmUrl(normalized);
+  if (window.location.pathname !== expectedPath && !hasOAuthFragment) {
+    history.replaceState(null, '', `${expectedPath}${window.location.search || ''}`);
+  }
+  return { route: normalized, params: new URLSearchParams(window.location.search || '') };
+}
+
+function navigate(target, options = {}) {
+  const { route, query } = normalizeRouteTarget(target);
+  const nextFull = wmUrl(`${route}${query}`);
+  const currentFull = `${window.location.pathname}${window.location.search || ''}`;
+  if (currentFull !== nextFull) {
+    if (options.replace) history.replaceState(null, '', nextFull);
+    else history.pushState(null, '', nextFull);
+  }
+  handleRoute();
 }
 
 async function handleRoute() {
   const { route: routePath, params } = parseRoute();
 
-  if (routePath === '#/pricing') {
-    state.route = '#/';
+  if (routePath === '/pricing') {
+    state.route = '/';
     state.megaMenu = null;
     state.mobileMenuOpen = false;
+    history.replaceState(null, '', wmUrl('/'));
     render();
     setTimeout(() => document.getElementById('pricing-section')?.scrollIntoView({ behavior: 'smooth' }), 60);
     return;
@@ -226,7 +265,7 @@ async function handleRoute() {
   state.mobileMenuOpen = false;
 
   const requestedPlan = params.get('plan');
-  if (routePath === '#/signup' && ['Pro', 'Agency'].includes(requestedPlan)) {
+  if (routePath === '/signup' && ['Pro', 'Agency'].includes(requestedPlan)) {
     state.pendingPlan = requestedPlan;
   }
   const urlParam = params.get('url');
@@ -235,14 +274,14 @@ async function handleRoute() {
     if (norm) savePendingQpUrl(norm);
   }
   if (params.get('next') === 'quick-preview') {
-    state.redirectAfterAuth = '#/?quickPreview=run';
+    state.redirectAfterAuth = '/?quickPreview=run';
   }
 
   state.user = api.auth.getSessionUser();
   if (DASH_ROUTES.includes(routePath) && !state.user) {
-    state.redirectAfterAuth = routePath;
+    state.redirectAfterAuth = `${routePath}${window.location.search || ''}`;
     showToast('Log in or create a free DetectBug account to open your workspace', 'info');
-    navigate('#/login');
+    navigate('/login', { replace: true });
     return;
   }
 
@@ -251,7 +290,7 @@ async function handleRoute() {
   }
   render();
 
-  if (routePath === '#/' && (params.get('quickPreview') === 'run' || state.autoTriggerQuickPreview) && state.user && !state.user.isDemo) {
+  if (routePath === '/' && (params.get('quickPreview') === 'run' || state.autoTriggerQuickPreview) && state.user && !state.user.isDemo) {
     const target = state.pendingQuickPreviewUrl || state.heroDemo.url;
     state.autoTriggerQuickPreview = false;
     if (target) {
@@ -279,7 +318,7 @@ function renderMegaPanelMarkup() {
             <span class="mega-product-desc">1-click 18-point SEO, speed &amp; accessibility audits plus white-label cold pitches.</span>
           </div>
         </a>
-        <a class="mega-product-card is-current" href="#/" aria-current="page">
+        <a class="mega-product-card is-current" href="${wmUrl('/')}" aria-current="page">
           <span class="mega-icon monitoring" aria-hidden="true">${icons.activity}</span>
           <div>
             <span class="mega-product-title">DetectBug <span class="mega-badge-new">BuildMesh</span></span>
@@ -291,24 +330,24 @@ function renderMegaPanelMarkup() {
     <div class="mega-col-integrations">
       <div class="mega-label">Integrations</div>
       <div class="mega-int-list">
-        <a class="mega-int-item" href="#/integrations?provider=jira"><span class="mega-int-badge" aria-hidden="true">${providerIcon('jira')}</span><span>Jira <span class="mega-int-sub">2-way ticket &amp; log sync</span></span></a>
-        <a class="mega-int-item" href="#/integrations?provider=linear"><span class="mega-int-badge" aria-hidden="true">${providerIcon('linear')}</span><span>Linear <span class="mega-int-sub">Clean markdown bug issues</span></span></a>
-        <a class="mega-int-item" href="#/integrations?provider=clickup"><span class="mega-int-badge" aria-hidden="true">${providerIcon('clickup')}</span><span>ClickUp <span class="mega-int-sub">Client QA &amp; audit tasks</span></span></a>
+        <a class="mega-int-item" href="${wmUrl('/integrations?provider=jira')}"><span class="mega-int-badge" aria-hidden="true">${providerIcon('jira')}</span><span>Jira <span class="mega-int-sub">2-way ticket &amp; log sync</span></span></a>
+        <a class="mega-int-item" href="${wmUrl('/integrations?provider=linear')}"><span class="mega-int-badge" aria-hidden="true">${providerIcon('linear')}</span><span>Linear <span class="mega-int-sub">Clean markdown bug issues</span></span></a>
+        <a class="mega-int-item" href="${wmUrl('/integrations?provider=clickup')}"><span class="mega-int-badge" aria-hidden="true">${providerIcon('clickup')}</span><span>ClickUp <span class="mega-int-sub">Client QA &amp; audit tasks</span></span></a>
       </div>
       <div class="mega-int-icons">
-        <a class="mega-mini-chip" href="#/integrations?provider=notion">Notion</a>
-        <a class="mega-mini-chip" href="#/integrations?provider=github">GitHub</a>
-        <a class="mega-mini-chip" href="#/integrations?provider=asana">Asana</a>
-        <a class="mega-mini-chip" href="#/integrations?provider=trello">Trello</a>
-        <a class="mega-mini-chip" href="#/integrations?provider=slack">Slack</a>
-        <a class="mega-mini-chip" href="#/integrations?provider=webhook">Webhook</a>
+        <a class="mega-mini-chip" href="${wmUrl('/integrations?provider=notion')}">Notion</a>
+        <a class="mega-mini-chip" href="${wmUrl('/integrations?provider=github')}">GitHub</a>
+        <a class="mega-mini-chip" href="${wmUrl('/integrations?provider=asana')}">Asana</a>
+        <a class="mega-mini-chip" href="${wmUrl('/integrations?provider=trello')}">Trello</a>
+        <a class="mega-mini-chip" href="${wmUrl('/integrations?provider=slack')}">Slack</a>
+        <a class="mega-mini-chip" href="${wmUrl('/integrations?provider=webhook')}">Webhook</a>
       </div>
-      <a class="mega-view-all" href="#/integrations">View all integrations &rarr;</a>
+      <a class="mega-view-all" href="${wmUrl('/integrations')}">View all integrations &rarr;</a>
     </div>
   `;
 }
 
-function renderBrandLockup(href = '#/', idAttr = '') {
+function renderBrandLockup(href = wmUrl('/'), idAttr = '') {
   return `
     <a class="site-brand" href="${href}" ${idAttr}>
       ${icons.detectbugMark}
@@ -325,11 +364,11 @@ function renderHeader() {
   return `
     <header class="site-nav ${window.scrollY > 10 ? 'is-scrolled' : ''}" id="site-nav">
       <div class="site-nav-inner">
-        ${renderBrandLockup('#/')}
+        ${renderBrandLockup(HOME_PAGE)}
 
         <div class="site-nav-mobile-right">
-          <button type="button" class="theme-toggle-btn" data-toggle-theme aria-label="Toggle dark/light theme" title="Toggle theme">
-            ${state.theme === 'dark' ? icons.sun : icons.moon}
+          <button type="button" class="theme-toggle-btn theme-toggle-mobile" data-toggle-theme aria-label="${state.theme === 'light' ? 'Day mode (Click for Night mode)' : 'Night mode (Click for Day mode)'}" title="${state.theme === 'light' ? 'Day mode (Click for Night mode)' : 'Night mode (Click for Day mode)'}" aria-pressed="${state.theme === 'light'}">
+            ${state.theme === 'light' ? icons.sun : icons.moon}
           </button>
           <button type="button" class="site-nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="${state.mobileMenuOpen}" aria-controls="site-nav-menu">
             ${state.mobileMenuOpen ? icons.close : icons.menu}
@@ -338,7 +377,7 @@ function renderHeader() {
 
         <div class="site-nav-menu ${state.mobileMenuOpen ? 'is-open' : ''}" id="site-nav-menu">
           <nav class="site-nav-links" aria-label="Primary navigation">
-            <a class="site-nav-link" href="#/">Overview</a>
+            <a class="site-nav-link" href="${HOME_PAGE}">Home</a>
             <div class="site-nav-dropdown ${isProd ? 'is-open' : ''}" id="product-dropdown">
               <button type="button" class="site-nav-trigger is-current" id="product-trigger" aria-expanded="${isProd}" aria-controls="mega-panel">
                 <span>Products</span>
@@ -354,15 +393,15 @@ function renderHeader() {
             <a class="site-nav-link" href="#faq-section" data-scroll="faq-section">FAQ</a>
           </nav>
           <div class="site-nav-actions">
-            <button type="button" class="theme-toggle-btn site-nav-theme-desktop" data-toggle-theme aria-label="Toggle dark/light theme" title="Toggle theme">
-              ${state.theme === 'dark' ? icons.sun : icons.moon}
+            <button type="button" class="theme-toggle-btn site-nav-theme-desktop" data-toggle-theme aria-label="${state.theme === 'light' ? 'Day mode (Click for Night mode)' : 'Night mode (Click for Day mode)'}" title="${state.theme === 'light' ? 'Day mode (Click for Night mode)' : 'Night mode (Click for Day mode)'}" aria-pressed="${state.theme === 'light'}">
+              ${state.theme === 'light' ? icons.sun : icons.moon}
             </button>
             ${
               state.user
                 ? `<button type="button" id="header-logout-btn" class="site-nav-secondary">Log out</button>
-                   <a class="site-nav-cta" href="#/dashboard">Dashboard</a>`
-                : `<a class="site-nav-secondary" href="#/login">Log in</a>
-                   <a class="site-nav-cta" href="#/signup">Start Free</a>`
+                   <a class="site-nav-cta" href="${wmUrl('/dashboard')}">Dashboard</a>`
+                : `<a class="site-nav-secondary" href="${wmUrl('/login')}">Log in</a>
+                   <a class="site-nav-cta" href="${wmUrl('/signup')}">Start Free</a>`
             }
           </div>
         </div>
@@ -383,8 +422,8 @@ function renderFooter() {
           <a href="${HOME_PAGE}">Suite Home</a>
           <a href="${PINSNAP_PAGE}">PinSnap</a>
           <a href="${AUDITSNAP_PAGE}">AuditSnap</a>
-          <a href="#/login">Log in</a>
-          <a href="#/signup">Sign up</a>
+          <a href="${wmUrl('/login')}">Log in</a>
+          <a href="${wmUrl('/signup')}">Sign up</a>
         </div>
       </div>
     </footer>
@@ -422,7 +461,7 @@ function renderAuthView(mode) {
           </form>
           <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);" class="auth-sub-links">
             <button type="button" id="resend-verify-btn" class="btn btn-secondary btn-sm">Resend Code</button>
-            <a href="#/login" style="color:var(--cyan);font-weight:600;">Back to Log in</a>
+            <a href="${wmUrl('/login')}" style="color:var(--cyan);font-weight:600;">Back to Log in</a>
           </div>
         </div>
       </main>
@@ -445,8 +484,8 @@ function renderAuthView(mode) {
             <button type="submit" class="btn btn-primary" style="width:100%;">Send Reset Code →</button>
           </form>
           <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);" class="auth-sub-links">
-            <a href="#/reset-password" style="color:var(--cyan);font-weight:600;">Already have a reset code?</a>
-            <a href="#/login" class="muted-text">Back to Log in</a>
+            <a href="${wmUrl('/reset-password')}" style="color:var(--cyan);font-weight:600;">Already have a reset code?</a>
+            <a href="${wmUrl('/login')}" class="muted-text">Back to Log in</a>
           </div>
         </div>
       </main>
@@ -531,9 +570,9 @@ function renderAuthView(mode) {
             <span class="field-error" id="err-email"></span>
           </div>
           <div class="form-group">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
               <label class="form-label" for="auth-password">Password</label>
-              ${!isSignup ? `<a href="#/forgot-password" style="font-size:12px;color:var(--cyan);font-weight:600;">Forgot password?</a>` : ''}
+              ${!isSignup ? `<a href="${wmUrl('/forgot-password')}" style="font-size:12px;color:var(--cyan);font-weight:600;">Forgot password?</a>` : ''}
             </div>
             <input id="auth-password" type="password" class="form-input" placeholder="${isSignup ? 'Minimum 8 characters' : 'Enter password'}" required />
             <span class="field-error" id="err-password"></span>
@@ -551,7 +590,7 @@ function renderAuthView(mode) {
         </form>
 
         <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;">
-          ${isSignup ? '<span class="muted-text">Already registered? <a href="#/login" style="color:var(--cyan);font-weight:600;">Log in</a></span>' : '<span class="muted-text">No account? <a href="#/signup" style="color:var(--cyan);font-weight:600;">Create Free Account</a></span>'}
+          ${isSignup ? `<span class="muted-text">Already registered? <a href="${wmUrl('/login')}" style="color:var(--cyan);font-weight:600;">Log in</a></span>` : `<span class="muted-text">No account? <a href="${wmUrl('/signup')}" style="color:var(--cyan);font-weight:600;">Create Free Account</a></span>`}
           <button type="button" id="demo-login-btn" class="btn btn-ghost btn-sm">Demo Preview</button>
         </div>
       </div>
@@ -566,13 +605,13 @@ function renderDashboardShell(pageTitle, bodyHtml) {
   const cfg = getBackendConfig();
 
   const navItems = [
-    { hash: '#/dashboard', label: 'Overview', icon: icons.chart },
-    { hash: '#/sites', label: 'Websites', icon: icons.globe, count: state.sites.length },
-    { hash: '#/issues', label: 'AI Diagnostics', icon: icons.cpu, count: openCount },
-    { hash: '#/autofix', label: 'Auto-Fix Center', icon: icons.wrench, count: pendingFixes },
-    { hash: '#/scans', label: 'Scan History', icon: icons.clock, count: state.scans.length },
-    { hash: '#/integrations', label: 'Integrations', icon: icons.link, count: verifiedInt },
-    { hash: '#/settings', label: 'Billing & Settings', icon: icons.settings }
+    { hash: '/dashboard', label: 'Overview', icon: icons.chart },
+    { hash: '/sites', label: 'Websites', icon: icons.globe, count: state.sites.length },
+    { hash: '/issues', label: 'AI Diagnostics', icon: icons.cpu, count: openCount },
+    { hash: '/autofix', label: 'Auto-Fix Center', icon: icons.wrench, count: pendingFixes },
+    { hash: '/scans', label: 'Scan History', icon: icons.clock, count: state.scans.length },
+    { hash: '/integrations', label: 'Integrations', icon: icons.link, count: verifiedInt },
+    { hash: '/settings', label: 'Billing & Settings', icon: icons.settings }
   ];
 
   return `
@@ -581,7 +620,7 @@ function renderDashboardShell(pageTitle, bodyHtml) {
       <aside class="dash-sidebar ${state.dashSidebarOpen ? 'mobile-open' : ''}">
         <div>
           <div style="display:flex;align-items:center;justify-content:space-between;padding:4px;">
-            <a href="#/" id="dash-home-exit" class="brand-logo" style="font-size:15px;">
+            <a href="${wmUrl('/')}" id="dash-home-exit" class="brand-logo" style="font-size:15px;">
               ${icons.detectbugMark}
               <span class="brand-lockup-text">
                 <span class="brand-wordmark" style="font-size:15px;">Detect<span class="brand-wordmark-accent">Bug</span></span>
@@ -645,7 +684,7 @@ function renderDashboardShell(pageTitle, bodyHtml) {
             ${isDemoUser() ? `<span class="tag-badge tag-warning">Demo Mode (Read-Only)</span>` : `<span class="tag-badge tag-success">${esc(state.user.plan)}</span>`}
           </div>
           <div class="dash-topbar-actions">
-            <button type="button" class="theme-toggle-btn" data-toggle-theme aria-label="Toggle dark/light theme">${state.theme === 'dark' ? icons.sun : icons.moon}</button>
+            <button type="button" class="theme-toggle-btn" data-toggle-theme aria-label="${state.theme === 'light' ? 'Day mode (Click for Night mode)' : 'Night mode (Click for Day mode)'}" title="${state.theme === 'light' ? 'Day mode (Click for Night mode)' : 'Night mode (Click for Day mode)'}" aria-pressed="${state.theme === 'light'}">${state.theme === 'light' ? icons.sun : icons.moon}</button>
             ${
               isDemoUser()
                 ? `<button type="button" id="demo-to-signup-btn" class="btn btn-primary btn-sm">Create Real Account →</button>`
@@ -1008,19 +1047,19 @@ function renderModal() {
 
 function render() {
   let html = '';
-  if (state.route === '#/') html = renderLandingPage(state, renderHeader, renderFooter);
-  else if (state.route === '#/login') html = renderAuthView('login');
-  else if (state.route === '#/signup') html = renderAuthView('signup');
-  else if (state.route === '#/verify-email') html = renderAuthView('verify-email');
-  else if (state.route === '#/forgot-password') html = renderAuthView('forgot-password');
-  else if (state.route === '#/reset-password') html = renderAuthView('reset-password');
-  else if (state.route === '#/dashboard') html = renderDashboardShell('Monitoring Overview', renderOverviewView(state));
-  else if (state.route === '#/sites') html = renderDashboardShell('Monitored Websites', renderSitesView(state));
-  else if (state.route === '#/issues') html = renderDashboardShell('AI Website Diagnostics', renderIssuesView(state));
-  else if (state.route === '#/autofix') html = renderDashboardShell('AI Auto-Fix Center', renderAutoFixCenterView(state));
-  else if (state.route === '#/scans') html = renderDashboardShell('Scan History & Reports', renderScansView(state));
-  else if (state.route === '#/integrations') html = renderDashboardShell('Integrations Hub', renderIntegrationsView(state));
-  else if (state.route === '#/settings') html = renderDashboardShell('Billing, Plan & Settings', renderSettingsView(state));
+  if (state.route === '/') html = renderLandingPage(state, renderHeader, renderFooter);
+  else if (state.route === '/login') html = renderAuthView('login');
+  else if (state.route === '/signup') html = renderAuthView('signup');
+  else if (state.route === '/verify-email') html = renderAuthView('verify-email');
+  else if (state.route === '/forgot-password') html = renderAuthView('forgot-password');
+  else if (state.route === '/reset-password') html = renderAuthView('reset-password');
+  else if (state.route === '/dashboard') html = renderDashboardShell('Monitoring Overview', renderOverviewView(state));
+  else if (state.route === '/sites') html = renderDashboardShell('Monitored Websites', renderSitesView(state));
+  else if (state.route === '/issues') html = renderDashboardShell('AI Website Diagnostics', renderIssuesView(state));
+  else if (state.route === '/autofix') html = renderDashboardShell('AI Auto-Fix Center', renderAutoFixCenterView(state));
+  else if (state.route === '/scans') html = renderDashboardShell('Scan History & Reports', renderScansView(state));
+  else if (state.route === '/integrations') html = renderDashboardShell('Integrations Hub', renderIntegrationsView(state));
+  else if (state.route === '/settings') html = renderDashboardShell('Billing, Plan & Settings', renderSettingsView(state));
 
   appEl.innerHTML = html + renderModal();
   attachDynamicListeners();
@@ -1178,8 +1217,8 @@ async function completeAuthRedirect(user, isNew, label) {
   const qpUrl = state.pendingQuickPreviewUrl || readPendingQpUrl();
   const wantsQp = Boolean(qpUrl || (state.redirectAfterAuth && state.redirectAfterAuth.includes('quickPreview=run')));
   const dest = wantsQp
-    ? `#/?quickPreview=run${qpUrl ? `&url=${encodeURIComponent(qpUrl)}` : ''}`
-    : (state.redirectAfterAuth || '#/dashboard');
+    ? `/?quickPreview=run${qpUrl ? `&url=${encodeURIComponent(qpUrl)}` : ''}`
+    : (state.redirectAfterAuth || '/dashboard');
   state.redirectAfterAuth = null;
   if (wantsQp) {
     state.autoTriggerQuickPreview = true;
@@ -1210,14 +1249,45 @@ document.addEventListener('click', async (e) => {
     const id = scrollLink.getAttribute('data-scroll');
     state.megaMenu = null;
     state.mobileMenuOpen = false;
-    if (state.route !== '#/') {
-      navigate('#/');
+    if (state.route !== '/') {
+      navigate('/');
       setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 60);
     } else {
       render();
       document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
     }
     return;
+  }
+
+  // Intercept internal DetectBug SPA <a href="/website-monitoring..."> links for clean pushState routing
+  const spaAnchor = e.target.closest('a[href]');
+  if (
+    spaAnchor &&
+    !spaAnchor.hasAttribute('download') &&
+    !spaAnchor.target &&
+    !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey
+  ) {
+    const rawHref = spaAnchor.getAttribute('href') || '';
+    if (rawHref && !rawHref.startsWith('#') && !rawHref.startsWith('mailto:')) {
+      try {
+        const parsed = new URL(spaAnchor.href, window.location.href);
+        const insideSpa = parsed.origin === window.location.origin && (
+          APP_BASE
+            ? (parsed.pathname === APP_BASE || parsed.pathname === `${APP_BASE}/` || parsed.pathname.startsWith(`${APP_BASE}/`))
+            : ALL_ROUTES.includes(parsed.pathname)
+        );
+        const isStaticAsset = /\.(html|css|js|svg|png|jpg|webp|webm)$/i.test(parsed.pathname) && !parsed.pathname.endsWith('/index.html');
+        if (insideSpa && !isStaticAsset) {
+          e.preventDefault();
+          const rel = APP_BASE ? (parsed.pathname.slice(APP_BASE.length) || '/') : parsed.pathname;
+          navigate(`${rel}${parsed.search || ''}`);
+          if (rel === '/' || rel === '') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+          return;
+        }
+      } catch {}
+    }
   }
 
   if (state.mobileMenuOpen && !e.target.closest('#site-nav')) {
@@ -1236,7 +1306,7 @@ document.addEventListener('click', async (e) => {
     try {
       state.user = await api.auth.loginDemo();
       showToast('Opened read-only demo workspace');
-      navigate('#/dashboard');
+      navigate('/dashboard');
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -1247,16 +1317,16 @@ document.addEventListener('click', async (e) => {
     await api.auth.logout();
     clearWorkspaceState();
     state.modal = null;
-    navigate('#/signup');
+    navigate('/signup');
     return;
   }
 
   const oauthBtn = e.target.closest('[data-oauth-provider]');
   if (oauthBtn) {
     const provider = oauthBtn.getAttribute('data-oauth-provider');
-    const mode = state.route === '#/signup' ? 'signup' : 'login';
+    const mode = state.route === '/signup' ? 'signup' : 'login';
     const cfg = getBackendConfig();
-    const cleanReturn = `${window.location.origin}${window.location.pathname}`;
+    const cleanReturn = `${window.location.origin}${wmUrl('/')}`;
     const googleClientId = String(window.MONITORING_CONFIG?.googleClientId || '').trim();
 
     if (cfg.mode === 'remote') {
@@ -1303,10 +1373,10 @@ document.addEventListener('click', async (e) => {
   const landingPlanBtn = e.target.closest('[data-landing-plan]');
   if (landingPlanBtn) {
     const plan = landingPlanBtn.getAttribute('data-landing-plan');
-    if (!state.user) { state.pendingPlan = plan; navigate(`#/signup?plan=${plan}`); return; }
+    if (!state.user) { state.pendingPlan = plan; navigate(`/signup?plan=${plan}`); return; }
     if (isDemoUser()) { state.modal = { type: 'demo-locked', message: `Create a real account first before upgrading to ${plan}.` }; render(); return; }
     state.modal = { type: 'checkout', plan, cycle: state.annualBilling ? 'annual' : 'monthly' };
-    navigate('#/settings');
+    navigate('/settings');
     return;
   }
 
@@ -1379,7 +1449,7 @@ document.addEventListener('click', async (e) => {
     clearWorkspaceState();
     state.modal = null;
     showToast('Signed out cleanly');
-    navigate('#/');
+    navigate('/');
     return;
   }
 
@@ -1470,7 +1540,7 @@ document.addEventListener('click', async (e) => {
   if (e.target.closest('[data-goto-autofix]')) {
     state.selectedAutoFixId = e.target.closest('[data-goto-autofix]').getAttribute('data-goto-autofix');
     state.modal = null;
-    navigate('#/autofix');
+    navigate('/autofix');
     return;
   }
 
@@ -1634,9 +1704,9 @@ document.addEventListener('submit', async (e) => {
     // Quick Preview requires a real authenticated, email-verified DetectBug account
     if (!state.user || state.user.isDemo) {
       savePendingQpUrl(normalized);
-      state.redirectAfterAuth = '#/?quickPreview=run';
+      state.redirectAfterAuth = '/?quickPreview=run';
       showToast('Create or sign in to a free DetectBug account to run Quick Preview', 'info');
-      navigate(`#/signup?next=quick-preview&url=${encodeURIComponent(normalized)}`);
+      navigate(`/signup?next=quick-preview&url=${encodeURIComponent(normalized)}`);
       return;
     }
     await runAuthenticatedQuickPreview(normalized);
@@ -1668,7 +1738,7 @@ document.addEventListener('submit', async (e) => {
           state.verifyEmailAddress = res.email || email;
           state.verifyPreviewCode = res.devVerificationCode || '';
           showToast(res.message || 'Check your email for the 6-digit verification code', 'info');
-          navigate('#/verify-email');
+          navigate('/verify-email');
         } else {
           await completeAuthRedirect(res.user || res, true, 'Email');
         }
@@ -1685,7 +1755,7 @@ document.addEventListener('submit', async (e) => {
           const r = await api.auth.resendVerification(state.verifyEmailAddress).catch(() => null);
           state.verifyPreviewCode = r?.devVerificationCode || '';
           showToast('Complete email verification before logging in', 'info');
-          navigate('#/verify-email');
+          navigate('/verify-email');
           return;
         }
         banner.textContent = err.message;
@@ -1727,7 +1797,7 @@ document.addEventListener('submit', async (e) => {
       state.resetEmail = email;
       state.resetPreviewCode = res.devResetToken || '';
       showToast(res.message || 'Password reset code issued', 'info');
-      navigate('#/reset-password');
+      navigate('/reset-password');
     } catch (err) {
       banner.textContent = err.message;
       banner.hidden = false;
@@ -1747,7 +1817,7 @@ document.addEventListener('submit', async (e) => {
       const res = await api.auth.resetPassword({ email, token, newPassword, confirmPassword });
       state.resetPreviewCode = '';
       showToast(res.message || 'Password updated! Please log in.');
-      navigate('#/login');
+      navigate('/login');
     } catch (err) {
       banner.textContent = err.message;
       banner.hidden = false;
@@ -1768,7 +1838,7 @@ document.addEventListener('submit', async (e) => {
       await refreshWorkspaceData();
       state.modal = null;
       showToast(`Added ${site.name}`);
-      navigate('#/sites');
+      navigate('/sites');
     } catch (err) { handleActionError(err); }
     return;
   }
@@ -1835,14 +1905,14 @@ async function consumeOAuthReturn() {
   try { ctx = JSON.parse(sessionStorage.getItem('sitepulse_oauth_ctx_v1') || '{}'); sessionStorage.removeItem('sitepulse_oauth_ctx_v1'); } catch {}
   try {
     if (oauthErr) {
-      history.replaceState(null, '', `${window.location.pathname}#/login`);
+      history.replaceState(null, '', wmUrl('/login'));
       showToast(oauthErr, 'error');
       return false;
     }
     if (authToken) {
       const user = await api.auth.completeRemoteToken(authToken);
       const prov = params.get('oauth_provider') === 'github' ? 'GitHub' : 'Google';
-      history.replaceState(null, '', `${window.location.pathname}#/dashboard`);
+      history.replaceState(null, '', wmUrl('/dashboard'));
       await completeAuthRedirect(user, params.get('oauth_new') === '1', prov);
       return true;
     }
@@ -1855,12 +1925,12 @@ async function consumeOAuthReturn() {
         provider: 'google', mode: ctx.mode || 'login', verifiedOAuth: true,
         name: profile.name || profile.given_name || profile.email.split('@')[0], email: profile.email
       });
-      history.replaceState(null, '', `${window.location.pathname}#/dashboard`);
+      history.replaceState(null, '', wmUrl('/dashboard'));
       await completeAuthRedirect(authRes.user, authRes.isNew, 'Google');
       return true;
     }
   } catch (err) {
-    history.replaceState(null, '', `${window.location.pathname}#/login`);
+    history.replaceState(null, '', wmUrl('/login'));
     showToast(err.message || 'OAuth login failed.', 'error');
   }
   return false;
@@ -1876,7 +1946,11 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-window.addEventListener('hashchange', handleRoute);
+window.addEventListener('popstate', handleRoute);
+window.addEventListener('hashchange', () => {
+  const hash = window.location.hash || '';
+  if (hash.startsWith('#/')) handleRoute();
+});
 (async () => {
   await autoDetectRemoteBackend();
   const handled = await consumeOAuthReturn();

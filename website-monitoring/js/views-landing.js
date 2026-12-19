@@ -1,6 +1,6 @@
 import { INTEGRATION_PROVIDERS, PLAN_PRICING } from './api.js';
 import { icons, providerIcon } from './icons.js';
-import { esc, renderCodeDiffViewer } from './ui-charts.js';
+import { esc, renderCodeDiffViewer, wmUrl } from './ui-charts.js';
 
 export function renderLandingPage(state, renderHeader, renderFooter) {
   const demo = state.heroDemo;
@@ -93,14 +93,14 @@ export function renderLandingPage(state, renderHeader, renderFooter) {
               ${
                 isAuthenticated
                   ? `<span>✓ Signed in as <strong>${esc(state.user.name)}</strong> (${esc(state.user.plan)}) · Quick Preview runs live server checks directly</span>
-                     <a href="#/dashboard" style="color:var(--cyan);font-weight:600;text-decoration:underline;">Open Dashboard →</a>`
+                     <a href="${wmUrl('/dashboard')}" style="color:var(--cyan);font-weight:600;text-decoration:underline;">Open Dashboard →</a>`
                   : `<span>Free account + email verification required before running live Quick Preview checks</span>
-                     <a href="#/signup?next=quick-preview" id="hero-demo-signup-link" style="color:var(--cyan);font-weight:600;text-decoration:underline;">Create Free Account →</a>`
+                     <a href="${wmUrl('/signup?next=quick-preview')}" id="hero-demo-signup-link" style="color:var(--cyan);font-weight:600;text-decoration:underline;">Create Free Account →</a>`
               }
             </div>
 
             <div class="hero-actions">
-              <a href="#/signup" class="btn btn-primary btn-lg">Start Free Monitoring</a>
+              <a href="${wmUrl('/signup')}" class="btn btn-primary btn-lg">Start Free Monitoring</a>
               <button type="button" id="demo-login-btn-hero" class="btn btn-secondary btn-lg">${icons.play} Explore Demo Dashboard</button>
             </div>
 
@@ -204,7 +204,7 @@ export function renderLandingPage(state, renderHeader, renderFooter) {
 
               <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:6px;border-top:1px solid var(--border);flex-wrap:wrap;">
                 <span class="muted-text" style="font-size:12px;">${realResult ? 'Real server-side Quick Preview telemetry above' : 'Sample preview — create & verify a free account to run live scans'}</span>
-                <a href="${isAuthenticated ? '#/dashboard' : '#/signup?next=quick-preview'}" class="btn btn-secondary btn-sm">${isAuthenticated ? 'Open Workspace →' : 'Verify & Scan →'}</a>
+                <a href="${isAuthenticated ? wmUrl('/dashboard') : wmUrl('/signup?next=quick-preview')}" class="btn btn-secondary btn-sm">${isAuthenticated ? 'Open Workspace →' : 'Verify & Scan →'}</a>
               </div>
             </div>
           </div>
@@ -218,7 +218,7 @@ export function renderLandingPage(state, renderHeader, renderFooter) {
           <div class="trust-chips">
             ${INTEGRATION_PROVIDERS.map(
               (p) => `
-              <a href="#/integrations?provider=${esc(p.id)}" class="trust-chip">
+              <a href="${wmUrl(`/integrations?provider=${encodeURIComponent(p.id)}`)}" class="trust-chip">
                 <span class="trust-chip-dot ${p.tier === 'free' ? 'free' : p.tier === 'pro' ? 'pro' : 'agency'}"></span>
                 <span>${esc(p.name)}</span>
               </a>
@@ -318,7 +318,7 @@ export function renderLandingPage(state, renderHeader, renderFooter) {
                 <div style="font-size:13.5px;">Every fix moves from <strong>Awaiting Approval</strong> to <strong>Testing</strong> and is marked <strong>Resolved</strong> only after post-patch re-scans verify the defect is gone.</div>
               </div>
             </div>
-            <a href="#/signup" class="btn btn-primary">Create DetectBug Account →</a>
+            <a href="${wmUrl('/signup')}" class="btn btn-primary">Create DetectBug Account →</a>
           </div>
 
           <div>
@@ -363,7 +363,7 @@ export function renderLandingPage(state, renderHeader, renderFooter) {
                 <li>${icons.check} Slack and Custom Webhook notifications</li>
                 <li>${icons.check} JSON and CSV report exports</li>
               </ul>
-              <a href="#/signup" class="btn btn-secondary" style="margin-top:auto;">Start Free Account</a>
+              <a href="${wmUrl('/signup')}" class="btn btn-secondary" style="margin-top:auto;">Start Free Account</a>
             </article>
 
             <article class="price-card featured">
@@ -470,8 +470,8 @@ export function renderLandingPage(state, renderHeader, renderFooter) {
             <h2>Ready for 24/7 Website Protection?</h2>
             <p>Create your free Starter workspace, verify your domain, and catch broken links, JS errors, and downtime before customers notice.</p>
             <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
-              <a href="#/signup" class="btn btn-primary btn-lg">Start Free Account →</a>
-              <a href="#/login" class="btn btn-secondary btn-lg">Log In to Dashboard</a>
+              <a href="${wmUrl('/signup')}" class="btn btn-primary btn-lg">Start Free Account →</a>
+              <a href="${wmUrl('/login')}" class="btn btn-secondary btn-lg">Log In to Dashboard</a>
             </div>
           </div>
         </div>

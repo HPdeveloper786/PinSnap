@@ -1178,12 +1178,17 @@ body.theme-obsidian .mega-view-all {
   border-radius: 10px;
   border: 1px solid #243247;
   background: #111D32;
-  color: #CBD5E1;
+  color: #22D3EE;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.site-theme-btn.site-theme-mobile {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
 }
 .site-theme-btn:hover {
   background: #16243D;
@@ -1255,15 +1260,19 @@ html[data-theme="light"] body.theme-obsidian .site-nav-trigger.is-current {
   color: #2563EB !important;
 }
 html[data-theme="light"] .site-nav-toggle,
-html[data-theme="light"] .site-theme-btn,
 html[data-theme="light"] body.theme-obsidian .site-nav-toggle {
   background: #FFFFFF !important;
   border-color: #CBD5E1 !important;
   color: #080F1E !important;
 }
+html[data-theme="light"] .site-theme-btn {
+  background: #FFFFFF !important;
+  border-color: #CBD5E1 !important;
+  color: #D97706 !important;
+}
 html[data-theme="light"] .site-theme-btn:hover {
-  background: #EFF4FA !important;
-  border-color: #3B82F6 !important;
+  background: #FFFBEB !important;
+  border-color: #F59E0B !important;
 }
 html[data-theme="light"] .mega-panel,
 html[data-theme="light"] .mega-col-products,

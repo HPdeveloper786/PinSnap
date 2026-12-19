@@ -1,7 +1,7 @@
 import { PLAN_RULES, PLAN_PRICING, INTEGRATION_PROVIDERS, canAccessTier, getBackendConfig, getMonitoringMissingLsFields, isMonitoringCheckoutConfigured } from './api.js';
 import { icons, providerIcon } from './icons.js';
 import { LIFECYCLE_STAGES, getSuggestedAutoFix } from './scanner.js';
-import { esc, formatTime, getLifecycleBadge, renderInlineHealth, renderCodeDiffViewer, renderAnalyticsCharts } from './ui-charts.js';
+import { esc, formatTime, getLifecycleBadge, renderInlineHealth, renderCodeDiffViewer, renderAnalyticsCharts, wmUrl } from './ui-charts.js';
 
 function getInitialsTag(name) {
   return String(name || 'W').trim().slice(0, 2).toUpperCase();
@@ -159,7 +159,7 @@ export function renderOverviewView(state) {
       !state.user.isDemo && !isRemote
         ? `<section class="notice-banner info" role="status" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:0;">
             <div><strong>Local Preview Mode (Browser Storage):</strong> Connect your PHP or Node Backend REST API to monitor live URLs, inspect TLS certificates, run background schedules, and store authentic database records.</div>
-            <a href="#/settings" class="btn btn-secondary btn-sm">Configure Backend API →</a>
+            <a href="${wmUrl('/settings')}" class="btn btn-secondary btn-sm">Configure Backend API →</a>
           </section>`
         : ''
     }
@@ -207,7 +207,7 @@ export function renderOverviewView(state) {
       </div>
       <div class="toolbar">
         <button type="button" id="run-auto-daily-btn" class="btn btn-primary btn-sm" ${autoSitesCount === 0 ? 'disabled' : ''}>${icons.play} Run Scheduled Cycle</button>
-        <a href="#/autofix" class="btn btn-secondary btn-sm">${icons.wrench} Open Auto-Fix Center</a>
+        <a href="${wmUrl('/autofix')}" class="btn btn-secondary btn-sm">${icons.wrench} Open Auto-Fix Center</a>
       </div>
     </section>
 
@@ -242,7 +242,7 @@ export function renderOverviewView(state) {
       <section class="panel-card" style="display:flex;flex-direction:column;gap:12px;">
         <div class="panel-header" style="margin-bottom:0;">
           <h2 class="panel-title">Recent Activity Feed</h2>
-          <a href="#/scans" style="font-size:12.5px;font-weight:600;color:var(--primary);">Scan log →</a>
+          <a href="${wmUrl('/scans')}" style="font-size:12.5px;font-weight:600;color:var(--primary);">Scan log →</a>
         </div>
         ${
           activityEvents.length
@@ -272,8 +272,8 @@ export function renderOverviewView(state) {
       <div class="panel-header">
         <h2 class="panel-title">Open Issues &amp; AI Diagnostics</h2>
         <div class="toolbar">
-          <a href="#/autofix" class="btn btn-primary btn-sm">${icons.wrench} Review in Auto-Fix Center (${openIssues.length})</a>
-          <a href="#/issues" class="btn btn-secondary btn-sm">All Issues →</a>
+          <a href="${wmUrl('/autofix')}" class="btn btn-primary btn-sm">${icons.wrench} Review in Auto-Fix Center (${openIssues.length})</a>
+          <a href="${wmUrl('/issues')}" class="btn btn-secondary btn-sm">All Issues →</a>
         </div>
       </div>
       ${renderIssuesTable(openIssues.slice(0, 6), { showAutoFixLink: true })}
@@ -419,7 +419,7 @@ export function renderIssuesView(state) {
         </div>
 
         <div class="toolbar">
-          <a href="#/autofix" class="btn btn-primary btn-sm">${icons.wrench} AI Auto-Fix Center</a>
+          <a href="${wmUrl('/autofix')}" class="btn btn-primary btn-sm">${icons.wrench} AI Auto-Fix Center</a>
           <span class="tag-badge tag-neutral">${filtered.length} issue(s)</span>
         </div>
       </div>

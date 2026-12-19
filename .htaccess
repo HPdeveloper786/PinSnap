@@ -1,0 +1,21 @@
+# DetectBug / Agency Suite Clean URLs & SPA Routing (Apache / cPanel)
+DirectorySlash Off
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Redirect legacy products.html to root homepage /
+  RewriteRule ^products\.html$ / [R=301,L]
+
+  # Strip legacy /website-monitoring/index.html -> /website-monitoring
+  RewriteCond %{THE_REQUEST} \s/+website-monitoring/index\.html[\s?]
+  RewriteRule ^website-monitoring/index\.html$ /website-monitoring [R=301,L]
+
+  # Serve /website-monitoring entry point directly without trailing-slash redirect
+  RewriteRule ^website-monitoring/?$ /website-monitoring/index.html [L]
+
+  # SPA history-API fallback for /website-monitoring/* routes (preserve existing static assets)
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^website-monitoring/.+$ /website-monitoring/index.html [L]
+</IfModule>
