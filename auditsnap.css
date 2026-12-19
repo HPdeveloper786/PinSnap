@@ -1,26 +1,28 @@
 :root {
-  /* Deep Slate + Emerald Green + Crisp White Analytics Agency System */
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --surface-alt: #ffffff;
-  --surface-subtle: #f1f5f9;
-  --slate-950: #020617;
-  --slate-900: #0f172a;
-  --slate-800: #1e293b;
-  --ink: #0f172a;
-  --ink-soft: #334155;
-  --muted: #475569;
-  --accent: #059669;
-  --accent-bright: #10b981;
-  --accent-light: #34d399;
-  --accent-soft: #ecfdf5;
-  --accent-border: #a7f3d0;
-  --warn: #d97706;
-  --warn-soft: #fef3c7;
-  --danger: #dc2626;
-  --danger-soft: #fee2e2;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
+  /* Unified Cross-Product Dark Navy Palette (PinSnap / AuditSnap / DetectBug) */
+  color-scheme: dark;
+  --bg: #080F1E;
+  --surface: #111D32;
+  --surface-alt: #0D1729;
+  --surface-subtle: #0D1729;
+  --slate-950: #050A14;
+  --slate-900: #080F1E;
+  --slate-800: #0D1729;
+  --ink: #F8FAFC;
+  --ink-soft: #CBD5E1;
+  --muted: #94A3B8;
+  --accent: #3B82F6;
+  --accent-bright: #22D3EE;
+  --accent-light: #22D3EE;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-border: rgba(34, 211, 238, 0.32);
+  --warn: #F59E0B;
+  --warn-soft: rgba(245, 158, 11, 0.15);
+  --danger: #EF4444;
+  --danger-soft: rgba(239, 68, 68, 0.15);
+  --success: #22C55E;
+  --border: #243247;
+  --border-strong: #324460;
   --radius: 16px;
   --radius-lg: 22px;
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -1418,4 +1420,103 @@ pre {
   .audit-sample-btn:hover {
     transform: none;
   }
+}
+
+/* Unified Dark Navy Overrides for AuditSnap Marketing Surfaces */
+body,
+.section {
+  background: #080F1E !important;
+  color: #F8FAFC !important;
+}
+.section-alt,
+.footer,
+.mockup-bar,
+.mockup-head {
+  background: #0D1729 !important;
+  border-color: #243247 !important;
+}
+.card,
+.price-card,
+.faq-item,
+.mockup,
+.report-card,
+.cta-band,
+.audit-sample-btn,
+.mock-card {
+  background: #111D32 !important;
+  border-color: #243247 !important;
+  color: #F8FAFC !important;
+}
+.section-sub,
+.price-desc,
+.faq-item p,
+.footer,
+.trust-item,
+.muted {
+  color: #94A3B8 !important;
+}
+.btn-primary,
+.site-nav-cta {
+  background: #3B82F6 !important;
+  color: #F8FAFC !important;
+  border-color: #3B82F6 !important;
+}
+.btn-primary:hover {
+  background: #2563EB !important;
+}
+.btn-outline {
+  background: #111D32 !important;
+  color: #F8FAFC !important;
+  border-color: #243247 !important;
+}
+.btn-outline:hover {
+  border-color: #22D3EE !important;
+  color: #22D3EE !important;
+}
+.pill,
+.section-eyebrow,
+.badge-pro {
+  background: rgba(59, 130, 246, 0.16) !important;
+  color: #22D3EE !important;
+  border-color: rgba(34, 211, 238, 0.32) !important;
+}
+.text-gradient {
+  background: linear-gradient(135deg, #3B82F6, #22D3EE) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+.hero, .hero-fx, .hero-spotlight {
+  background-color: #080F1E !important;
+}
+.hero-spotlight {
+  background: radial-gradient(circle at 50% 25%, rgba(59, 130, 246, 0.22), rgba(34, 211, 238, 0.08) 45%, transparent 70%) !important;
+}
+.hero .trust-row, .hero .trust-item, .hero .hero-ctas, .hero .mockup-wrap {
+  opacity: 1 !important;
+  color: #CBD5E1 !important;
+}
+.mockup-body, .mockup-body .audit-sample-btn, .mockup-body .mock-card {
+  background: #111D32 !important;
+  color: #F8FAFC !important;
+  border-color: #243247 !important;
+}
+.audit-sample-btn.is-active {
+  background: rgba(59, 130, 246, 0.16) !important;
+  border-color: #3B82F6 !important;
+}
+.audit-sample-btn strong, .mock-card-head strong, .mock-findings li strong {
+  color: #F8FAFC !important;
+}
+.mockup-url, .mock-findings li, .mock-pitch-box {
+  background: #0D1729 !important;
+  color: #CBD5E1 !important;
+  border-color: #243247 !important;
+}
+.mockup-body .muted, .mockup-body p, .mockup-body small, .mockup-body span.meta {
+  color: #94A3B8 !important;
+}
+.hero-reticle {
+  border-color: rgba(34, 211, 238, 0.65) !important;
+  background: rgba(59, 130, 246, 0.08) !important;
 }

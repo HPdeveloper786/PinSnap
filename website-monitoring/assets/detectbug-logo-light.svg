@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 44" fill="none">
+  <rect x="2" y="2" width="40" height="40" rx="10" fill="#0D1729"/>
+  <rect x="2.75" y="2.75" width="38.5" height="38.5" rx="9.25" stroke="#243247" stroke-width="1.5"/>
+  <path d="M22 10L32.5 16V28L22 34L11.5 28V16L22 10Z" stroke="#3B82F6" stroke-width="1.6" stroke-linejoin="round" opacity="0.7"/>
+  <path d="M11.5 16L22 22L32.5 16M22 22V34" stroke="#22D3EE" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+  <circle cx="22" cy="22" r="4.2" fill="#3B82F6" stroke="#F8FAFC" stroke-width="1.4"/>
+  <path d="M16.5 19.5L18.5 20.8M27.5 19.5L25.5 20.8M16 24.5L18.4 23.4M28 24.5L25.6 23.4" stroke="#22D3EE" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="22" cy="10" r="2.2" fill="#22D3EE"/>
+  <circle cx="32.5" cy="16" r="2.2" fill="#3B82F6"/>
+  <circle cx="32.5" cy="28" r="2.2" fill="#22D3EE"/>
+  <circle cx="22" cy="34" r="2.2" fill="#3B82F6"/>
+  <circle cx="11.5" cy="28" r="2.2" fill="#22D3EE"/>
+  <circle cx="11.5" cy="16" r="2.2" fill="#3B82F6"/>
+  <text x="54" y="25" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-weight="800" font-size="19" letter-spacing="-0.4" fill="#080F1E">Detect<tspan fill="#3B82F6">Bug</tspan></text>
+  <text x="55" y="36" font-family="JetBrains Mono, monospace" font-weight="600" font-size="9.5" letter-spacing="0.8" fill="#475569">BY BUILDMESH</text>
+</svg>

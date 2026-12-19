@@ -94,45 +94,75 @@ export function renderIssuesTable(issues, options = {}) {
 }
 
 export function renderOverviewView(state) {
+  const cfg = getBackendConfig();
+  const isRemote = cfg.mode === 'remote';
   const sites = state.sites;
   const openIssues = state.issues.filter((i) => i.status !== 'resolved');
   const resolvedIssues = state.issues.filter((i) => i.status === 'resolved');
-  const healthySites = sites.filter((s) => {
+  const verifiedResolvedCount = resolvedIssues.filter((i) => i.testingStatus === 'passed').length;
+
+  const m = state.metrics;
+  const healthySites = m ? m.healthyWebsites : sites.filter((s) => {
     const cnt = openIssues.filter((i) => i.siteId === s.id).length;
     return typeof s.healthScore === 'number' && s.healthScore >= 90 && cnt === 0 && (s.uptime ?? 100) >= 95;
   }).length;
-  const downtimeSites = sites.filter((s) => (s.uptime ?? 100) < 95 || (typeof s.healthScore === 'number' && s.healthScore < 70)).length;
-  const warningSites = Math.max(0, sites.filter((s) => typeof s.healthScore === 'number').length - healthySites - downtimeSites);
+  const downtimeSites = m ? m.downtimeWebsites : sites.filter((s) => s.lastScanAt && ((s.uptime ?? 100) < 95 || (typeof s.healthScore === 'number' && s.healthScore < 70))).length;
+  const warningSites = m ? m.warningWebsites : Math.max(0, sites.filter((s) => typeof s.healthScore === 'number').length - healthySites - downtimeSites);
   const autoSitesCount = sites.filter((s) => s.active && s.mode === 'automatic').length;
   const latestScan = state.scans[0] || null;
   const anyVerifiedSite = sites.some((s) => s.verified);
   const anyVerifiedInteg = state.integrations.some((i) => i.verified);
 
-  // Recent Activity Feed assembled purely from real workspace events
-  const activityEvents = [
-    ...state.issues.slice(0, 4).map((iss) => ({
-      time: iss.resolvedAt || iss.detectedAt,
-      badge: iss.status === 'resolved' ? { cls: 'tag-success', label: 'Fix Verified' } : { cls: 'tag-danger', label: 'Issue Detected' },
-      title: iss.title,
-      meta: `${iss.siteName} · AI: ${getLifecycleBadge(iss.lifecycle).label}`
-    })),
-    ...state.scans.slice(0, 3).map((sc) => ({
-      time: sc.createdAt,
-      badge: sc.status === 'passed' ? { cls: 'tag-success', label: 'Scan Passed' } : { cls: 'tag-warning', label: 'Issues Found' },
-      title: `${sc.siteName} check (${sc.pagesScanned} pages, ${sc.responseMs} ms)`,
-      meta: `${sc.trigger === 'automatic' ? 'Scheduled Auto-Scan' : 'Manual Check'} · Health ${sc.healthScore}%`
-    })),
-    ...state.integrationLogs.slice(0, 3).map((lg) => ({
-      time: lg.createdAt,
-      badge: lg.status === 'failed' ? { cls: 'tag-danger', label: 'Integration Error' } : { cls: 'tag-info', label: 'Integration' },
-      title: `${lg.provider}: ${lg.summary}`,
-      meta: lg.event
-    }))
-  ]
-    .sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0))
-    .slice(0, 7);
+  // Recent Activity Feed assembled purely from real database audit_logs / workspace events
+  const activityEvents = (state.activity && state.activity.length)
+    ? state.activity.slice(0, 8).map((ev) => {
+        const st = String(ev.status || '').toLowerCase();
+        const badge = st === 'passed'
+          ? { cls: 'tag-success', label: ev.eventType === 'fix.verified' ? 'Fix Verified' : ev.eventType === 'site.verified' ? 'Verified' : 'Passed' }
+          : st === 'failed' || st === 'critical'
+            ? { cls: 'tag-danger', label: ev.eventType === 'scan.failed' ? 'Scan Failed' : ev.eventType?.includes('verify') ? 'Failed' : 'Critical' }
+            : st === 'warning'
+              ? { cls: 'tag-warning', label: 'Warning' }
+              : { cls: 'tag-info', label: 'Activity' };
+        return {
+          time: ev.createdAt,
+          badge,
+          title: ev.title,
+          meta: [ev.siteName, ev.siteUrl, ev.actor].filter(Boolean).join(' · ')
+        };
+      })
+    : [
+        ...state.issues.slice(0, 4).map((iss) => ({
+          time: iss.resolvedAt || iss.detectedAt,
+          badge: iss.status === 'resolved' ? { cls: 'tag-success', label: 'Fix Verified' } : { cls: 'tag-danger', label: 'Issue Detected' },
+          title: iss.title,
+          meta: `${iss.siteName} (${iss.siteUrl || iss.pageUrl || ''}) · ${getLifecycleBadge(iss.lifecycle).label}`
+        })),
+        ...state.scans.slice(0, 3).map((sc) => ({
+          time: sc.createdAt,
+          badge: sc.status === 'passed' ? { cls: 'tag-success', label: 'Scan Passed' } : sc.status === 'failed' ? { cls: 'tag-danger', label: 'Scan Failed' } : { cls: 'tag-warning', label: 'Issues Found' },
+          title: `${sc.siteName} check (${sc.pagesScanned} pages, ${sc.responseMs} ms)`,
+          meta: `${sc.siteUrl} · ${sc.trigger === 'automatic' ? 'Scheduled Auto-Scan' : 'Manual Check'} · Health ${sc.healthScore}%`
+        })),
+        ...state.integrationLogs.slice(0, 3).map((lg) => ({
+          time: lg.createdAt,
+          badge: lg.status === 'failed' ? { cls: 'tag-danger', label: 'Integration Error' } : { cls: 'tag-info', label: 'Integration' },
+          title: `${lg.provider}: ${lg.summary}`,
+          meta: lg.event
+        }))
+      ]
+        .sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0))
+        .slice(0, 8);
 
   return `
+    ${
+      !state.user.isDemo && !isRemote
+        ? `<section class="notice-banner info" role="status" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:0;">
+            <div><strong>Local Preview Mode (Browser Storage):</strong> Connect your PHP or Node Backend REST API to monitor live URLs, inspect TLS certificates, run background schedules, and store authentic database records.</div>
+            <a href="#/settings" class="btn btn-secondary btn-sm">Configure Backend API →</a>
+          </section>`
+        : ''
+    }
     ${
       !state.user.isDemo && sites.length === 0
         ? `<section class="panel-card">
@@ -195,13 +225,13 @@ export function renderOverviewView(state) {
       </div>
       <div class="kpi-card">
         <div class="kpi-head"><span class="kpi-label">Verified Resolved</span><span class="feat-icon green">${icons.shield}</span></div>
-        <div class="kpi-value" style="color:var(--success);">${resolvedIssues.length}</div>
-        <div class="kpi-sub">Confirmed passing verification</div>
+        <div class="kpi-value" style="color:var(--success);">${m ? m.verifiedResolved : verifiedResolvedCount}</div>
+        <div class="kpi-sub">${m ? m.resolvedIssues : resolvedIssues.length} historical resolved total</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-head"><span class="kpi-label">Verified Integrations</span><span class="feat-icon indigo">${icons.link}</span></div>
-        <div class="kpi-value">${state.integrations.filter((i) => i.verified).length} / 9</div>
-        <div class="kpi-sub">${state.integrations.length} configured total</div>
+        <div class="kpi-value">${m ? m.verifiedIntegrations : state.integrations.filter((i) => i.verified).length} / 9</div>
+        <div class="kpi-sub">${m ? m.configuredIntegrations : state.integrations.length} configured total</div>
       </div>
     </div>
 
@@ -242,7 +272,7 @@ export function renderOverviewView(state) {
       <div class="panel-header">
         <h2 class="panel-title">Open Issues &amp; AI Diagnostics</h2>
         <div class="toolbar">
-          ${openIssues.length > 0 ? `<button type="button" id="autosolve-all-btn" class="btn btn-secondary btn-sm">${icons.shield} Verify All Auto-Fixable (${openIssues.filter((x) => x.autoFixable !== false).length})</button>` : ''}
+          <a href="#/autofix" class="btn btn-primary btn-sm">${icons.wrench} Review in Auto-Fix Center (${openIssues.length})</a>
           <a href="#/issues" class="btn btn-secondary btn-sm">All Issues →</a>
         </div>
       </div>
@@ -305,7 +335,8 @@ export function renderSitesView(state) {
                           <td data-label="Health & Uptime">
                             <div style="display:flex;flex-direction:column;gap:4px;">
                               <span class="tag-badge ${hLabel.cls}"><span class="status-dot ${hLabel.dot}"></span> ${hLabel.text}</span>
-                              <span class="muted-text" style="font-size:12px;">${typeof s.uptime === 'number' ? `${s.uptime}% uptime` : '—'} · ${renderInlineHealth(s.healthScore)}</span>
+                              <span class="muted-text" style="font-size:12px;">${typeof s.uptime === 'number' && s.lastScanAt ? `${s.uptime}% uptime` : 'Not scanned yet'} · ${renderInlineHealth(s.healthScore)}</span>
+                              ${s.lastError ? `<span style="color:var(--danger);font-size:11.5px;">${esc(s.lastError)}</span>` : ''}
                             </div>
                           </td>
                           <td data-label="Response">
@@ -558,9 +589,9 @@ export function renderScansView(state) {
   return `
     <div class="kpi-grid">
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Total Scans</span></div><div class="kpi-value">${total}</div><div class="kpi-sub">Recorded runs</div></div>
-      <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Clean Passes</span></div><div class="kpi-value">${passed}</div><div class="kpi-sub">${total ? Math.round((passed / total) * 100) : 100}% clean rate</div></div>
+      <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Clean Passes</span></div><div class="kpi-value">${passed}</div><div class="kpi-sub">${total ? `${Math.round((passed / total) * 100)}% clean rate` : 'No scans recorded yet'}</div></div>
       <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Average Latency</span></div><div class="kpi-value">${avgMs ? `${avgMs} ms` : '—'}</div><div class="kpi-sub">Across monitored checks</div></div>
-      <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Issues Verified</span></div><div class="kpi-value">${state.issues.filter((i) => i.status === 'resolved').length}</div><div class="kpi-sub">Closed after verification</div></div>
+      <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Issues Verified</span></div><div class="kpi-value">${state.issues.filter((i) => i.status === 'resolved' && i.testingStatus === 'passed').length}</div><div class="kpi-sub">${state.issues.filter((i) => i.status === 'resolved').length} historical resolved</div></div>
     </div>
 
     <section class="panel-card">
@@ -583,8 +614,8 @@ export function renderScansView(state) {
                       (sc) => `
                     <tr>
                       <td data-label="Website"><strong>${esc(sc.siteName)}</strong><div class="mono-text muted-text" style="font-size:11.5px;">${esc(sc.siteUrl)}</div></td>
-                      <td data-label="Trigger"><span class="tag-badge ${sc.trigger === 'automatic' ? 'tag-info' : 'tag-neutral'}">${sc.trigger === 'automatic' ? 'Scheduled' : 'Manual'}</span></td>
-                      <td data-label="Status"><span class="tag-badge ${sc.status === 'passed' ? 'tag-success' : 'tag-warning'}">${sc.status === 'passed' ? 'Passed' : 'Issues Found'}</span></td>
+                      <td data-label="Trigger"><span class="tag-badge ${sc.trigger === 'automatic' ? 'tag-info' : sc.trigger === 'verification' ? 'tag-indigo' : 'tag-neutral'}">${sc.trigger === 'automatic' ? 'Scheduled' : sc.trigger === 'verification' ? 'Verification' : 'Manual'}</span></td>
+                      <td data-label="Status"><span class="tag-badge ${sc.status === 'passed' || sc.status === 'clean' ? 'tag-success' : sc.status === 'failed' ? 'tag-danger' : 'tag-warning'}">${sc.status === 'passed' || sc.status === 'clean' ? 'Passed' : sc.status === 'failed' ? 'Failed' : 'Issues Found'}</span>${sc.errorMessage ? `<div style="color:var(--danger);font-size:11px;margin-top:3px;">${esc(sc.errorMessage)}</div>` : ''}</td>
                       <td data-label="Pages">${sc.pagesScanned}</td>
                       <td data-label="Latency">${sc.responseMs} ms</td>
                       <td data-label="Health">${renderInlineHealth(sc.healthScore)}</td>

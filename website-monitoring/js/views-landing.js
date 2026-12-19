@@ -5,36 +5,39 @@ import { esc, renderCodeDiffViewer } from './ui-charts.js';
 export function renderLandingPage(state, renderHeader, renderFooter) {
   const demo = state.heroDemo;
   const monthly = !state.annualBilling;
-  const previewIssues = demo.result
-    ? demo.result.issues.slice(0, 3)
+  const isAuthenticated = Boolean(state.user && !state.user.isDemo);
+  const realResult = demo.result;
+
+  const previewIssues = realResult
+    ? realResult.issues.slice(0, 4)
     : [
         {
           severity: 'critical',
-          title: 'Low contrast text on primary CTA',
+          title: 'Low contrast text on primary CTA (Sample)',
           assignee: 'Design',
           selector: 'header .cta-button',
           lifecycle: 'awaiting_approval',
-          rootCause: 'Foreground slate token #64748b measures 2.9:1 against surface.'
+          rootCause: 'Sample example only: muted foreground contrast below WCAG 2.1 AA 4.5:1 threshold.'
         },
         {
           severity: 'critical',
-          title: 'Broken internal link returns HTTP 404',
+          title: 'Broken internal link returns HTTP 404 (Sample)',
           assignee: 'Dev',
           selector: 'footer nav a[href="/pricing-legacy"]',
           lifecycle: 'fix_proposed',
-          rootCause: 'Footer anchor points to retired slug /pricing-legacy.'
+          rootCause: 'Sample example only: navigation link resolves to retired slug.'
         },
         {
           severity: 'warning',
-          title: 'Missing alt text on product thumbnail',
+          title: 'Missing alt text on hero thumbnail (Sample)',
           assignee: 'Content',
           selector: 'main .product-grid img.thumb-card',
           lifecycle: 'diagnosed',
-          rootCause: 'Media component renders <img> without bound alt text.'
+          rootCause: 'Sample example only: <img> lacks descriptive alt attribute.'
         }
       ];
 
-  const sampleDiff = `@@ -14,3 +14,3 @@\n .hero-actions .btn-secondary {\n-  color: #64748b;\n+  color: #0f172a; /* Verified WCAG AA 11.4:1 */\n }`;
+  const sampleDiff = `@@ -14,3 +14,3 @@\n .hero-actions .btn-secondary {\n-  color: #94A3B8;\n+  color: #080F1E; /* Verified WCAG AA Contrast */\n }`;
 
   return `
     ${renderHeader()}
@@ -46,23 +49,23 @@ export function renderLandingPage(state, renderHeader, renderFooter) {
           <div>
             <div class="pill-eyebrow">
               <span class="status-dot healthy"></span>
-              <span>AI-Powered Website Monitoring SaaS</span>
+              <span>DetectBug by BuildMesh &bull; Detect Bugs. Protect Websites.</span>
             </div>
             <h1 class="hero-title">
-              Monitor your websites. Detect problems automatically. <span class="hero-accent">Diagnose issues with AI.</span>
+              Your Website Deserves <span class="hero-accent">24/7 Protection.</span>
             </h1>
             <p class="hero-sub">
-              Fix regressions before they impact your customers. Continuous checks track availability, response latency, broken links, WCAG accessibility, and SEO health — with AI root-cause diagnosis and approval-gated fix patches.
+              Monitor uptime, detect technical problems, diagnose errors with AI, and keep your website healthy from one intelligent platform.
             </p>
 
             <form id="hero-scan-form" class="hero-scan-form" novalidate>
               <div class="hero-url-wrap">
                 ${icons.globe}
-                <label for="hero-url-input" class="sr-only">Website URL to scan</label>
+                <label for="hero-url-input" class="sr-only">Website URL to scan with Quick Preview</label>
                 <input id="hero-url-input" class="hero-scan-input" type="url" placeholder="https://yourwebsite.com" value="${esc(demo.url)}" required />
               </div>
               <button type="submit" class="btn btn-primary" ${demo.scanning ? 'disabled' : ''}>
-                ${demo.scanning ? 'Running Check...' : 'Run Quick Preview →'}
+                ${demo.scanning ? 'Running Real Scan...' : 'Run Quick Preview →'}
               </button>
             </form>
 
@@ -70,7 +73,7 @@ export function renderLandingPage(state, renderHeader, renderFooter) {
               demo.scanning
                 ? `<div style="margin-bottom:14px;">
                     <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px;">
-                      <span>${esc(demo.stageLabel)}</span>
+                      <span>${esc(demo.stageLabel || 'Running real HTTP, TLS, link & browser checks...')}</span>
                       <strong>${demo.progress}%</strong>
                     </div>
                     <div class="progress-track"><div class="progress-bar" style="width:${demo.progress}%"></div></div>
@@ -78,76 +81,130 @@ export function renderLandingPage(state, renderHeader, renderFooter) {
                 : ''
             }
 
+            ${
+              demo.error
+                ? `<div class="notice-banner" role="alert" style="margin-bottom:14px;border-color:var(--danger-border);background:var(--danger-soft);color:var(--danger-ink);">
+                    ${esc(demo.error)}
+                  </div>`
+                : ''
+            }
+
             <div class="hero-subnote">
               ${
-                state.user && !state.user.isDemo
-                  ? `<span>✓ Signed in as <strong>${esc(state.user.name)}</strong> (${esc(state.user.plan)})</span>
-                     <a href="#/dashboard" style="color:var(--primary);font-weight:600;text-decoration:underline;">Open Dashboard →</a>`
-                  : `<span>Starter (Free): Up to 3 websites · Manual &amp; Daily checks</span>
-                     <a href="#/signup" id="hero-demo-signup-link" style="color:var(--primary);font-weight:600;text-decoration:underline;">Create Free Account →</a>`
+                isAuthenticated
+                  ? `<span>✓ Signed in as <strong>${esc(state.user.name)}</strong> (${esc(state.user.plan)}) · Quick Preview runs live server checks directly</span>
+                     <a href="#/dashboard" style="color:var(--cyan);font-weight:600;text-decoration:underline;">Open Dashboard →</a>`
+                  : `<span>Free account + email verification required before running live Quick Preview checks</span>
+                     <a href="#/signup?next=quick-preview" id="hero-demo-signup-link" style="color:var(--cyan);font-weight:600;text-decoration:underline;">Create Free Account →</a>`
               }
             </div>
 
             <div class="hero-actions">
-              <a href="#/signup" class="btn btn-primary btn-lg">Start Free Account</a>
-              <button type="button" id="demo-login-btn-hero" class="btn btn-secondary btn-lg">${icons.play} Explore Read-Only Demo</button>
+              <a href="#/signup" class="btn btn-primary btn-lg">Start Free Monitoring</a>
+              <button type="button" id="demo-login-btn-hero" class="btn btn-secondary btn-lg">${icons.play} Explore Demo Dashboard</button>
             </div>
 
             <div class="hero-kpis">
-              <div class="hero-kpi"><strong>Up to 3 Sites</strong><span>Starter free plan</span></div>
-              <div class="hero-kpi"><strong>AI Diagnosis</strong><span>Root cause + impact</span></div>
-              <div class="hero-kpi"><strong>Auto-Fix Diffs</strong><span>Approval-gated PRs</span></div>
+              <div class="hero-kpi"><strong>24/7 Uptime</strong><span>HTTP, TLS &amp; Latency</span></div>
+              <div class="hero-kpi"><strong>JS &amp; Network</strong><span>Runtime failure checks</span></div>
+              <div class="hero-kpi"><strong>AI Diagnostics</strong><span>Root cause + safe diff</span></div>
               <div class="hero-kpi"><strong>9 Integrations</strong><span>Slack, Jira, Linear +</span></div>
             </div>
           </div>
 
-          <!-- Enterprise Telemetry Window -->
-          <div class="telemetry-window">
+          <!-- Dashboard & Quick Preview Window -->
+          <div class="telemetry-window" id="quick-preview-results">
             <div class="telemetry-chrome">
               <div style="display:flex;align-items:center;gap:8px;">
                 <span class="window-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-                <span class="mono-text muted-text">${esc(demo.result ? demo.result.site.url : 'https://yourstore.com')}</span>
+                <span class="mono-text muted-text">${esc(realResult ? realResult.site.url : 'detectbug.dev — Telemetry Preview')}</span>
               </div>
-              <span class="tag-badge tag-info">${demo.result ? 'Simulated Preview Scan' : 'Sample Telemetry Preview'}</span>
+              <span class="tag-badge ${realResult ? 'tag-success' : 'tag-info'}">
+                ${realResult ? 'Live Quick Preview Scan' : 'Illustrative Preview Only'}
+              </span>
             </div>
 
             <div class="telemetry-body">
-              <div class="telemetry-metrics-row">
-                <div class="telemetry-stat">
-                  <small>Health Score</small>
-                  <strong style="color:var(--success);">${demo.result ? `${demo.result.scan.healthScore}%` : '86%'}</strong>
-                </div>
-                <div class="telemetry-stat">
-                  <small>Response Time</small>
-                  <strong>${demo.result ? `${demo.result.scan.responseMs} ms` : '184 ms'}</strong>
-                </div>
-                <div class="telemetry-stat">
-                  <small>Issues Detected</small>
-                  <strong>${demo.result ? demo.result.issues.length : 3} open</strong>
-                </div>
-              </div>
-
-              ${previewIssues
-                .map(
-                  (iss) => `
-                <div class="diag-preview-row">
-                  <div style="min-width:0;">
-                    <div style="display:flex;align-items:center;gap:7px;">
-                      <span class="status-dot ${iss.severity === 'critical' ? 'critical' : 'warning'}"></span>
-                      <strong style="font-size:13.5px;">${esc(iss.title)}</strong>
+              ${
+                realResult
+                  ? `<div class="telemetry-metrics-row">
+                      <div class="telemetry-stat">
+                        <small>Health Score</small>
+                        <strong style="color:${realResult.scan.healthScore >= 85 ? 'var(--success)' : realResult.scan.healthScore >= 65 ? 'var(--warning)' : 'var(--danger)'};">${realResult.scan.healthScore}%</strong>
+                      </div>
+                      <div class="telemetry-stat">
+                        <small>HTTP / Latency</small>
+                        <strong>${realResult.scan.httpStatus || 'ERR'} · ${realResult.scan.responseMs} ms</strong>
+                      </div>
+                      <div class="telemetry-stat">
+                        <small>SSL / Links / JS</small>
+                        <strong>${realResult.scan.sslValid === null ? 'HTTP' : (realResult.scan.sslValid ? 'TLS OK' : 'TLS ERR')} · ${realResult.scan.brokenLinksCount} 404 · ${realResult.scan.jsErrorsCount || 0} JS</strong>
+                      </div>
                     </div>
-                    <div class="mono-text muted-text" style="font-size:11.5px;margin-top:3px;">${esc(iss.selector)}</div>
-                    ${iss.rootCause ? `<div class="muted-text" style="font-size:12px;margin-top:4px;">AI Root Cause: ${esc(iss.rootCause)}</div>` : ''}
+                    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px;">
+                      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;">
+                        <span class="muted-text">Availability</span><br/>
+                        <strong style="color:${realResult.scan.available ? 'var(--success)' : 'var(--danger)'};">${realResult.scan.available ? 'Online' : 'Unreachable'}</strong>
+                      </div>
+                      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;">
+                        <span class="muted-text">Failed Network</span><br/>
+                        <strong>${realResult.scan.failedRequestsCount || 0} request(s)</strong>
+                      </div>
+                      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;">
+                        <span class="muted-text">Accessibility</span><br/>
+                        <strong>${realResult.scan.accessibilityCount || 0} issue(s)</strong>
+                      </div>
+                    </div>`
+                  : `<div class="telemetry-metrics-row">
+                      <div class="telemetry-stat">
+                        <small>Sample Health</small>
+                        <strong style="color:var(--cyan);">Sample Preview</strong>
+                      </div>
+                      <div class="telemetry-stat">
+                        <small>Live Checks</small>
+                        <strong>Auth Required</strong>
+                      </div>
+                      <div class="telemetry-stat">
+                        <small>Browser Engine</small>
+                        <strong>HTTP · TLS · DOM</strong>
+                      </div>
+                    </div>`
+              }
+
+              ${
+                realResult && realResult.issues.length === 0
+                  ? `<div class="diag-preview-row">
+                      <div>
+                        <div style="display:flex;align-items:center;gap:7px;">
+                          <span class="status-dot healthy"></span>
+                          <strong>No critical defects detected in Quick Preview</strong>
+                        </div>
+                        <div class="muted-text" style="font-size:12px;margin-top:4px;">Checked ${realResult.scan.pagesScanned} endpoint(s) · Add website inside your workspace for continuous daily/hourly monitoring.</div>
+                      </div>
+                      <span class="tag-badge tag-success">Passed</span>
+                    </div>`
+                  : previewIssues
+                      .map(
+                        (iss) => `
+                  <div class="diag-preview-row">
+                    <div style="min-width:0;">
+                      <div style="display:flex;align-items:center;gap:7px;">
+                        <span class="status-dot ${iss.severity === 'critical' ? 'critical' : 'warning'}"></span>
+                        <strong style="font-size:13.5px;">${esc(iss.title)}</strong>
+                      </div>
+                      <div class="mono-text muted-text" style="font-size:11.5px;margin-top:3px;">${esc(iss.selector || iss.pageUrl || '')}</div>
+                      ${iss.rootCause ? `<div class="muted-text" style="font-size:12px;margin-top:4px;">AI Root Cause: ${esc(iss.rootCause)}</div>` : ''}
+                    </div>
+                    <span class="tag-badge ${iss.severity === 'critical' ? 'tag-danger' : 'tag-warning'}">${esc(iss.assignee || 'Diagnosed')}</span>
                   </div>
-                  <span class="tag-badge ${iss.severity === 'critical' ? 'tag-danger' : 'tag-warning'}">${esc(iss.assignee || 'Diagnosed')}</span>
-                </div>
-              `
-                )
-                .join('')}
+                `
+                      )
+                      .join('')
+              }
 
               <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:6px;border-top:1px solid var(--border);flex-wrap:wrap;">
-                <span class="muted-text" style="font-size:12px;">Preview telemetry · Create an account to monitor your real domains</span>
-                <a href="${state.user && !state.user.isDemo ? '#/dashboard' : '#/signup'}" class="btn btn-secondary btn-sm">Open Workspace →</a>
+                <span class="muted-text" style="font-size:12px;">${realResult ? 'Real server-side Quick Preview telemetry above' : 'Sample preview — create & verify a free account to run live scans'}</span>
+                <a href="${isAuthenticated ? '#/dashboard' : '#/signup?next=quick-preview'}" class="btn btn-secondary btn-sm">${isAuthenticated ? 'Open Workspace →' : 'Verify & Scan →'}</a>
               </div>
             </div>
           </div>
@@ -155,9 +212,9 @@ export function renderLandingPage(state, renderHeader, renderFooter) {
       </section>
 
       <!-- 9 Integrations Strip -->
-      <section class="trust-strip" aria-label="Supported integrations">
+      <section class="trust-strip" id="integrations-bar" aria-label="Supported integrations">
         <div class="container trust-inner">
-          <span class="trust-label">Connects With 9 Workflow &amp; Alert Integrations</span>
+          <span class="trust-label">9 Workflow &amp; Alert Integrations in DetectBug</span>
           <div class="trust-chips">
             ${INTEGRATION_PROVIDERS.map(
               (p) => `
@@ -171,95 +228,122 @@ export function renderLandingPage(state, renderHeader, renderFooter) {
         </div>
       </section>
 
-      <!-- Product Overview & Capabilities -->
-      <section class="section">
+      <!-- Monitoring Features Grid -->
+      <section class="section" id="features-section">
         <div class="container">
           <div class="section-head">
-            <div class="section-kicker">Monitoring Platform Capabilities</div>
-            <h2 class="section-title">End-to-end observability, AI diagnostics &amp; safe remediation</h2>
-            <p class="section-desc">Built independently for Website Monitoring — detect regressions quickly, diagnose root causes clearly, and verify fixes with confidence.</p>
+            <div class="section-kicker">Website Monitoring Capabilities</div>
+            <h2 class="section-title">Detect Bugs. Protect Websites. Every Layer Covered.</h2>
+            <p class="section-desc">Built by BuildMesh on detectbug.dev — continuous backend checks catch outages, broken routes, JavaScript runtime errors, and WCAG accessibility failures early.</p>
           </div>
 
           <div class="cards-grid">
             <article class="feature-card">
               <div class="feat-icon blue">${icons.activity}</div>
-              <h3>Continuous Uptime &amp; Latency</h3>
-              <p>Scheduled HTTP, TLS, and multi-page response checks across all monitored client websites on Daily, Hourly, or 15-minute cadences.</p>
+              <h3>24/7 Uptime &amp; HTTP Status</h3>
+              <p>Scheduled server-side HTTP status, availability, and latency monitoring across all verified customer websites on Daily, Hourly, or 15-minute cadences.</p>
             </article>
             <article class="feature-card">
               <div class="feat-icon green">${icons.shield}</div>
-              <h3>Website Health Scoring</h3>
-              <p>Track unified health metrics combining uptime percentage, response latency, WCAG 2.1 AA contrast, broken 404 routes, and SEO metadata.</p>
+              <h3>SSL/TLS &amp; Security Checks</h3>
+              <p>Automatic TLS handshake verification inspecting issuer trust and exact certificate expiration windows before browsers block traffic.</p>
             </article>
             <article class="feature-card">
-              <div class="feat-icon indigo">${icons.cpu}</div>
-              <h3>AI Diagnostics Engine</h3>
-              <p>Every issue includes possible root cause, business impact analysis, affected element selector, and actionable engineering guidance.</p>
-            </article>
-            <article class="feature-card">
-              <div class="feat-icon amber">${icons.wrench}</div>
-              <h3>Approval-Gated Auto-Fix Center</h3>
-              <p>Review AI-generated code diffs, approve or reject changes, run verification tests, trigger authorized GitHub PRs, and roll back safely.</p>
+              <div class="feat-icon indigo">${icons.link}</div>
+              <h3>Broken Link Detection</h3>
+              <p>Crawl internal navigation and content links automatically to isolate HTTP 404/5xx dead ends across live landing and product pages.</p>
             </article>
             <article class="feature-card">
               <div class="feat-icon red">${icons.alert}</div>
-              <h3>Structured Issue Lifecycle</h3>
-              <p>Full incident traceability across Detected, Investigating, Diagnosed, Fix Proposed, Awaiting Approval, Testing, Resolved, and Failed.</p>
+              <h3>JS Errors &amp; Failed Requests</h3>
+              <p>Headless browser monitoring captures uncaught runtime console exceptions and failed subresource/API network requests automatically.</p>
             </article>
             <article class="feature-card">
-              <div class="feat-icon slate">${icons.link}</div>
-              <h3>9 Team &amp; Alert Integrations</h3>
-              <p>Route alerts and verified fix updates to Slack, Custom Webhook, GitHub Issues, Linear, Notion, Trello, Jira, ClickUp, and Asana.</p>
+              <div class="feat-icon amber">${icons.gauge}</div>
+              <h3>Performance &amp; Accessibility</h3>
+              <p>Track response time regressions alongside WCAG 2.1 AA color contrast ratios, viewport configuration, and missing image alt attributes.</p>
+            </article>
+            <article class="feature-card">
+              <div class="feat-icon blue">${icons.cpu}</div>
+              <h3>AI Diagnostics &amp; Alerts</h3>
+              <p>Receive root-cause explanations, severity scoring, and instant alerts across Slack, Webhooks, GitHub Issues, Linear, Jira, Notion, Trello, ClickUp, and Asana.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- How It Works -->
+      <section class="section section-surface" id="how-it-works">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">How DetectBug Works</div>
+            <h2 class="section-title">From domain verification to verified resolution in 3 steps</h2>
+          </div>
+          <div class="how-grid">
+            <article class="step-card">
+              <div class="step-badge">01</div>
+              <h3>Verify Domain Ownership</h3>
+              <p class="muted-text">Add your site URL and confirm ownership via HTML meta tag, well-known file, or DNS TXT record to unlock scheduled scans.</p>
+            </article>
+            <article class="step-card">
+              <div class="step-badge">02</div>
+              <h3>Continuous Multi-Layer Scans</h3>
+              <p class="muted-text">DetectBug runs server-side availability, TLS, broken-link, performance, accessibility, JS runtime, and network request checks in the background.</p>
+            </article>
+            <article class="step-card">
+              <div class="step-badge">03</div>
+              <h3>AI Diagnosis &amp; Approved Auto-Fix</h3>
+              <p class="muted-text">Review AI root-cause findings and code diffs in your Auto-Fix Center, approve changes explicitly, and verify fixes independently.</p>
             </article>
           </div>
         </div>
       </section>
 
       <!-- AI Diagnostics & Auto-Fix Preview -->
-      <section class="section section-surface" id="autofix-showcase">
+      <section class="section" id="autofix-showcase">
         <div class="container split-layout" style="align-items:center;">
           <div>
             <div class="section-kicker">AI Diagnostics &amp; Auto-Fix Center</div>
             <h2 class="section-title">Inspect root causes &amp; verify code diffs before anything touches production</h2>
             <p class="hero-sub" style="font-size:15px;">
-              Production changes never apply silently. Review every proposed patch inside the Auto-Fix Center, approve changes, execute verification tests, and keep complete rollback control.
+              DetectBug never alters customer websites silently. Review every AI-proposed diff inside the Auto-Fix Center, grant explicit approval, run live verification tests, and roll back cleanly if needed.
             </p>
             <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
               <div class="diag-box">
                 <label>Root Cause &amp; Business Impact</label>
-                <div style="font-size:13.5px;">Secondary button text (2.9:1 contrast) fails WCAG AA on mobile checkout screens, risking accessibility complaints and drop-offs.</div>
+                <div style="font-size:13.5px;">Secondary button text below WCAG 2.1 AA contrast threshold harms mobile legibility and accessibility compliance.</div>
               </div>
               <div class="diag-box">
-                <label>Authorization &amp; Verification Policy</label>
-                <div style="font-size:13.5px;">Issues stay in <strong>Awaiting Approval</strong> or <strong>Testing</strong> until verified checks pass — failed tests remain marked <strong>Failed</strong>.</div>
+                <label>Independent Verification Gate</label>
+                <div style="font-size:13.5px;">Every fix moves from <strong>Awaiting Approval</strong> to <strong>Testing</strong> and is marked <strong>Resolved</strong> only after post-patch re-scans verify the defect is gone.</div>
               </div>
             </div>
-            <a href="#/signup" class="btn btn-primary">Create Workspace Account →</a>
+            <a href="#/signup" class="btn btn-primary">Create DetectBug Account →</a>
           </div>
 
           <div>
             <div class="panel-card" style="padding:18px;">
               <div class="panel-header" style="margin-bottom:12px;">
-                <span style="font-weight:700;font-size:14px;">AI Fix Proposal · Contrast Remediation</span>
+                <span style="font-weight:700;font-size:14px;">AI Fix Proposal &bull; Contrast Remediation</span>
                 <span class="tag-badge tag-warning">Awaiting Approval</span>
               </div>
               ${renderCodeDiffViewer(sampleDiff, 'src/styles/buttons.css')}
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:flex-end;">
                 <span class="tag-badge tag-neutral">Requires Verification</span>
-                <span class="tag-badge tag-info">GitHub PR Ready (When Authorized)</span>
+                <span class="tag-badge tag-info">Audit Trail Logged</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Preserved 3-Tier SaaS Pricing Section -->
-      <section class="section" id="pricing-section">
+      <!-- Preserved 3-Tier DetectBug SaaS Pricing Section -->
+      <section class="section section-surface" id="pricing-section">
         <div class="container">
           <div class="section-head">
-            <div class="section-kicker">Transparent Website Monitoring Pricing</div>
-            <h2 class="section-title">Start free, upgrade as your monitored sites grow</h2>
-            <p class="section-desc">Independent Website Monitoring SaaS plans — PinSnap and AuditSnap Chrome extensions remain separate products.</p>
+            <div class="section-kicker">Transparent DetectBug Monitoring Pricing</div>
+            <h2 class="section-title">Start free, upgrade as your monitored fleet scales</h2>
+            <p class="section-desc">Dedicated DetectBug SaaS plans by BuildMesh — PinSnap and AuditSnap Chrome extensions remain separate products with independent licensing.</p>
             <div class="billing-toggle" role="group" aria-label="Billing interval">
               <button type="button" class="billing-btn ${monthly ? 'active' : ''}" data-billing="monthly">Monthly</button>
               <button type="button" class="billing-btn ${!monthly ? 'active' : ''}" data-billing="annual">Annual (Save 20%)</button>
@@ -322,11 +406,10 @@ export function renderLandingPage(state, renderHeader, renderFooter) {
             </article>
           </div>
 
-          <!-- Clear Feature Comparison Matrix -->
           <div class="panel-card" style="margin-top:28px;">
             <div class="panel-header" style="margin-bottom:12px;">
               <h3 class="panel-title">Plan Comparison</h3>
-              <span class="tag-badge tag-neutral">Checkout disabled until Lemon Squeezy credentials are configured</span>
+              <span class="tag-badge tag-neutral">Checkout activates when Lemon Squeezy credentials are configured</span>
             </div>
             <div class="table-wrap">
               <table>
@@ -346,6 +429,49 @@ export function renderLandingPage(state, renderHeader, renderFooter) {
                   <tr><td data-label="Capability"><strong>Exports &amp; API</strong></td><td data-label="Starter">JSON &amp; CSV</td><td data-label="Pro">JSON, CSV &amp; Team Triage</td><td data-label="Agency">Custom REST API + White-Label</td></tr>
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="section" id="faq-section">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-kicker">Frequently Asked Questions</div>
+            <h2 class="section-title">Everything you need to know about DetectBug</h2>
+          </div>
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary><span>Why does Quick Preview require a verified account?</span><span>+</span></summary>
+              <p>Quick Preview executes real server-side HTTP, TLS, link crawl, and headless browser diagnostics against your entered URL. Requiring a free verified DetectBug account prevents automated scan abuse and returns you straight to your scan report as soon as you register.</p>
+            </details>
+            <details class="faq-item">
+              <summary><span>Does DetectBug monitor my websites when my browser is closed?</span><span>+</span></summary>
+              <p>Yes. When hosted with the DetectBug backend (detectbug.dev API / server scheduler or cron worker), monitoring jobs run continuously on your configured Daily, Hourly, or 15-minute cadence with duplicate-scan locking and alert delivery.</p>
+            </details>
+            <details class="faq-item">
+              <summary><span>Are PinSnap and AuditSnap subscriptions separate from DetectBug?</span><span>+</span></summary>
+              <p>Yes. DetectBug (operated by BuildMesh at detectbug.dev) has its own plans, Lemon Squeezy license keys, and accounts, completely independent from PinSnap and AuditSnap Chrome extension licenses.</p>
+            </details>
+            <details class="faq-item">
+              <summary><span>Does Auto-Fix modify my live code automatically without permission?</span><span>+</span></summary>
+              <p>Never. DetectBug keeps fixes in <strong>Awaiting Approval</strong> with a full unified diff until an authorized user approves execution and an independent verification re-scan passes.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- Final CTA -->
+      <section class="section section-surface">
+        <div class="container">
+          <div class="cta-band">
+            <div class="section-kicker" style="margin-bottom:8px;">DetectBug by BuildMesh</div>
+            <h2>Ready for 24/7 Website Protection?</h2>
+            <p>Create your free Starter workspace, verify your domain, and catch broken links, JS errors, and downtime before customers notice.</p>
+            <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+              <a href="#/signup" class="btn btn-primary btn-lg">Start Free Account →</a>
+              <a href="#/login" class="btn btn-secondary btn-lg">Log In to Dashboard</a>
             </div>
           </div>
         </div>

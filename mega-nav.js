@@ -1,6 +1,71 @@
 (() => {
+  const THEME_KEY = 'detectbug_theme_v1';
+  const SUN_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+  const MOON_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+  function getSavedTheme() {
+    try {
+      return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  }
+
+  function applyGlobalTheme(theme) {
+    const clean = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', clean);
+    try { localStorage.setItem(THEME_KEY, clean); } catch {}
+    document.querySelectorAll('[data-site-theme-toggle]').forEach((btn) => {
+      btn.innerHTML = clean === 'dark' ? SUN_SVG : MOON_SVG;
+      const label = clean === 'dark' ? 'Switch to Day mode' : 'Switch to Night mode';
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
+      btn.setAttribute('aria-pressed', String(clean === 'light'));
+    });
+    return clean;
+  }
+
+  applyGlobalTheme(getSavedTheme());
+
   const nav = document.getElementById('site-nav');
   if (!nav) return;
+
+  // Inject synchronized Day/Night theme toggle buttons into desktop actions and mobile header
+  const navActions = nav.querySelector('.site-nav-actions');
+  const navToggle = document.getElementById('nav-toggle');
+  const navInner = nav.querySelector('.site-nav-inner');
+  if (navActions && !navActions.querySelector('[data-site-theme-toggle]')) {
+    const deskBtn = document.createElement('button');
+    deskBtn.type = 'button';
+    deskBtn.className = 'site-theme-btn site-theme-desktop';
+    deskBtn.setAttribute('data-site-theme-toggle', '1');
+    navActions.insertBefore(deskBtn, navActions.firstChild);
+  }
+  if (navInner && navToggle && !navInner.querySelector('.site-theme-mobile')) {
+    const mobBtn = document.createElement('button');
+    mobBtn.type = 'button';
+    mobBtn.className = 'site-theme-btn site-theme-mobile';
+    mobBtn.setAttribute('data-site-theme-toggle', '1');
+    const mobWrap = document.createElement('div');
+    mobWrap.className = 'site-nav-mobile-right';
+    navInner.insertBefore(mobWrap, navToggle);
+    mobWrap.appendChild(mobBtn);
+    mobWrap.appendChild(navToggle);
+  }
+  applyGlobalTheme(getSavedTheme());
+
+  nav.querySelectorAll('[data-site-theme-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      applyGlobalTheme(next);
+    });
+  });
+
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === THEME_KEY && (ev.newValue === 'light' || ev.newValue === 'dark')) {
+      applyGlobalTheme(ev.newValue);
+    }
+  });
 
   const syncScroll = () => {
     nav.classList.toggle('is-scrolled', window.scrollY > 10);

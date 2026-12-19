@@ -24,20 +24,21 @@ import {
   renderSettingsView
 } from './views-app.js';
 
-const THEME_KEY = 'sitepulse_theme_v1';
+const THEME_KEY = 'detectbug_theme_v1';
+const PENDING_QP_KEY = 'detectbug_pending_qp_v1';
 const appEl = document.getElementById('app');
 const toastRoot = document.getElementById('toast-root');
 
 function readSavedTheme() {
   try {
-    return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+    return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
   } catch {
-    return 'light';
+    return 'dark';
   }
 }
 
 function applyTheme(theme) {
-  const clean = theme === 'dark' ? 'dark' : 'light';
+  const clean = theme === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', clean);
   try {
     localStorage.setItem(THEME_KEY, clean);
@@ -45,11 +46,35 @@ function applyTheme(theme) {
   return clean;
 }
 
+window.addEventListener('storage', (ev) => {
+  if (ev.key === THEME_KEY && (ev.newValue === 'light' || ev.newValue === 'dark')) {
+    state.theme = applyTheme(ev.newValue);
+    render();
+  }
+});
+
+function readPendingQpUrl() {
+  try { return sessionStorage.getItem(PENDING_QP_KEY) || ''; } catch { return ''; }
+}
+function savePendingQpUrl(url) {
+  state.pendingQuickPreviewUrl = url || '';
+  try {
+    if (url) sessionStorage.setItem(PENDING_QP_KEY, url);
+    else sessionStorage.removeItem(PENDING_QP_KEY);
+  } catch {}
+}
+
 const state = {
   theme: applyTheme(readSavedTheme()),
   route: '#/',
   redirectAfterAuth: null,
   pendingPlan: null,
+  pendingQuickPreviewUrl: readPendingQpUrl(),
+  autoTriggerQuickPreview: false,
+  verifyEmailAddress: '',
+  verifyPreviewCode: '',
+  resetEmail: '',
+  resetPreviewCode: '',
   pendingScanUrl: null,
   user: api.auth.getSessionUser(),
   megaMenu: null,
@@ -57,12 +82,14 @@ const state = {
   mobileAccordion: 'product',
   dashSidebarOpen: false,
   annualBilling: false,
-  heroDemo: { url: 'https://yourstore.com', scanning: false, progress: 0, stageLabel: '', result: null },
+  heroDemo: { url: readPendingQpUrl() || '', scanning: false, progress: 0, stageLabel: '', error: '', result: null },
   sites: [],
   scans: [],
   issues: [],
   integrations: [],
   integrationLogs: [],
+  activity: [],
+  metrics: null,
   invoices: [],
   integrationCat: 'all',
   siteSearch: '',
@@ -96,17 +123,21 @@ function clearWorkspaceState() {
   state.issues = [];
   state.integrations = [];
   state.integrationLogs = [];
+  state.activity = [];
+  state.metrics = null;
   state.invoices = [];
 }
 
 async function refreshWorkspaceData() {
   if (!state.user) return;
-  const [sites, scans, issues, integRes, invoices] = await Promise.all([
+  const [sites, scans, issues, integRes, invoices, metrics, activity] = await Promise.all([
     api.sites.list(),
     api.scans.list(),
     api.issues.list(),
     api.integrations.list(),
-    api.billing.listInvoices()
+    api.billing.listInvoices(),
+    api.metrics.get(),
+    api.activity.list()
   ]);
   state.sites = sites;
   state.scans = scans;
@@ -114,6 +145,8 @@ async function refreshWorkspaceData() {
   state.integrations = integRes.connected || [];
   state.integrationLogs = integRes.logs || [];
   state.invoices = invoices || [];
+  state.metrics = metrics || null;
+  state.activity = activity || [];
 }
 
 function handleActionError(err) {
@@ -162,11 +195,12 @@ const PINSNAP_PAGE = MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/index.html` : 'https://
 const AUDITSNAP_PAGE = MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/auditsnap.html` : 'https://hpdeveloper786.github.io/PinSnap/auditsnap.html';
 
 const DASH_ROUTES = ['#/dashboard', '#/sites', '#/issues', '#/autofix', '#/scans', '#/integrations', '#/settings'];
+const PUBLIC_ROUTES = ['#/', '#/login', '#/signup', '#/verify-email', '#/forgot-password', '#/reset-password', '#/pricing'];
 
 function parseRoute() {
   const raw = window.location.hash || '#/';
   const [pathPart, queryPart] = raw.split('?');
-  const normalized = ['#/', '#/login', '#/signup', '#/pricing', ...DASH_ROUTES].includes(pathPart) ? pathPart : '#/';
+  const normalized = [...PUBLIC_ROUTES, ...DASH_ROUTES].includes(pathPart) ? pathPart : '#/';
   return { route: normalized, params: new URLSearchParams(queryPart || '') };
 }
 
@@ -195,11 +229,19 @@ async function handleRoute() {
   if (routePath === '#/signup' && ['Pro', 'Agency'].includes(requestedPlan)) {
     state.pendingPlan = requestedPlan;
   }
+  const urlParam = params.get('url');
+  if (urlParam) {
+    const norm = normalizeUrl(urlParam);
+    if (norm) savePendingQpUrl(norm);
+  }
+  if (params.get('next') === 'quick-preview') {
+    state.redirectAfterAuth = '#/?quickPreview=run';
+  }
 
   state.user = api.auth.getSessionUser();
   if (DASH_ROUTES.includes(routePath) && !state.user) {
     state.redirectAfterAuth = routePath;
-    showToast('Log in or create a free account to open your monitoring workspace', 'info');
+    showToast('Log in or create a free DetectBug account to open your workspace', 'info');
     navigate('#/login');
     return;
   }
@@ -208,6 +250,14 @@ async function handleRoute() {
     await refreshWorkspaceData();
   }
   render();
+
+  if (routePath === '#/' && (params.get('quickPreview') === 'run' || state.autoTriggerQuickPreview) && state.user && !state.user.isDemo) {
+    const target = state.pendingQuickPreviewUrl || state.heroDemo.url;
+    state.autoTriggerQuickPreview = false;
+    if (target) {
+      runAuthenticatedQuickPreview(target);
+    }
+  }
 }
 
 function renderMegaPanelMarkup() {
@@ -232,8 +282,8 @@ function renderMegaPanelMarkup() {
         <a class="mega-product-card is-current" href="#/" aria-current="page">
           <span class="mega-icon monitoring" aria-hidden="true">${icons.activity}</span>
           <div>
-            <span class="mega-product-title">Website Monitoring <span class="mega-badge-new">SaaS</span></span>
-            <span class="mega-product-desc">Automated checks that keep running after launch — accessibility, links, AI diagnosis &amp; Auto-Fix.</span>
+            <span class="mega-product-title">DetectBug <span class="mega-badge-new">BuildMesh</span></span>
+            <span class="mega-product-desc">24/7 website monitoring, broken link &amp; JS error detection, AI diagnosis &amp; Auto-Fix.</span>
           </div>
         </a>
       </div>
@@ -258,15 +308,24 @@ function renderMegaPanelMarkup() {
   `;
 }
 
+function renderBrandLockup(href = '#/', idAttr = '') {
+  return `
+    <a class="site-brand" href="${href}" ${idAttr}>
+      ${icons.detectbugMark}
+      <span class="brand-lockup-text">
+        <span class="brand-wordmark">Detect<span class="brand-wordmark-accent">Bug</span></span>
+        <span class="brand-byline">by BuildMesh</span>
+      </span>
+    </a>
+  `;
+}
+
 function renderHeader() {
   const isProd = state.megaMenu === 'product';
   return `
     <header class="site-nav ${window.scrollY > 10 ? 'is-scrolled' : ''}" id="site-nav">
       <div class="site-nav-inner">
-        <a class="site-brand" href="${HOME_PAGE}">
-          <span class="site-brand-mark" aria-hidden="true">HP</span>
-          <span>PinSnap &amp; AuditSnap</span>
-        </a>
+        ${renderBrandLockup('#/')}
 
         <div class="site-nav-mobile-right">
           <button type="button" class="theme-toggle-btn" data-toggle-theme aria-label="Toggle dark/light theme" title="Toggle theme">
@@ -279,19 +338,20 @@ function renderHeader() {
 
         <div class="site-nav-menu ${state.mobileMenuOpen ? 'is-open' : ''}" id="site-nav-menu">
           <nav class="site-nav-links" aria-label="Primary navigation">
-            <a class="site-nav-link" href="${HOME_PAGE}">Home</a>
+            <a class="site-nav-link" href="#/">Overview</a>
             <div class="site-nav-dropdown ${isProd ? 'is-open' : ''}" id="product-dropdown">
               <button type="button" class="site-nav-trigger is-current" id="product-trigger" aria-expanded="${isProd}" aria-controls="mega-panel">
-                <span>Product</span>
+                <span>Products</span>
                 <svg class="site-nav-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               </button>
               <div class="mega-panel" id="mega-panel" role="region" aria-label="Products and integrations">
                 ${renderMegaPanelMarkup()}
               </div>
             </div>
-            <a class="site-nav-link" href="#autofix-showcase" data-scroll="autofix-showcase">AI Diagnostics</a>
+            <a class="site-nav-link" href="#features-section" data-scroll="features-section">Features</a>
+            <a class="site-nav-link" href="#autofix-showcase" data-scroll="autofix-showcase">AI Auto-Fix</a>
             <a class="site-nav-link" href="#pricing-section" data-scroll="pricing-section">Pricing</a>
-            <a class="site-nav-link" href="#integrations-bar" data-scroll="integrations-bar">Integrations</a>
+            <a class="site-nav-link" href="#faq-section" data-scroll="faq-section">FAQ</a>
           </nav>
           <div class="site-nav-actions">
             <button type="button" class="theme-toggle-btn site-nav-theme-desktop" data-toggle-theme aria-label="Toggle dark/light theme" title="Toggle theme">
@@ -316,11 +376,11 @@ function renderFooter() {
     <footer class="site-footer">
       <div class="container footer-grid">
         <div class="brand-logo" style="font-size:14px;">
-          <span class="brand-mark" style="width:26px;height:26px;font-size:10.5px;" aria-hidden="true">SP</span>
-          <span>SitePulse Website Monitoring · Independent SaaS Platform</span>
+          ${icons.detectbugMark}
+          <span>DetectBug by BuildMesh &middot; <span class="mono-text">detectbug.dev</span></span>
         </div>
         <div class="footer-links">
-          <a href="${HOME_PAGE}">Main Website</a>
+          <a href="${HOME_PAGE}">Suite Home</a>
           <a href="${PINSNAP_PAGE}">PinSnap</a>
           <a href="${AUDITSNAP_PAGE}">AuditSnap</a>
           <a href="#/login">Log in</a>
@@ -332,17 +392,119 @@ function renderFooter() {
 }
 
 function renderAuthView(mode) {
+  if (mode === 'verify-email') {
+    const email = state.verifyEmailAddress || '';
+    return `
+      ${renderHeader()}
+      <main class="auth-page">
+        <div class="auth-card auth-verify-card">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            ${icons.detectbugMark}
+            <span class="tag-badge tag-info">Email Verification Required</span>
+          </div>
+          <h1 style="margin:0 0 6px;font-size:23px;font-weight:800;">Verify your DetectBug email</h1>
+          <p class="muted-text" style="margin:0 0 16px;font-size:13.5px;">
+            Enter the 6-digit verification code sent to <strong>${esc(email || 'your email')}</strong>.
+            ${state.pendingQuickPreviewUrl ? ` You will return directly to Quick Preview for <code>${esc(state.pendingQuickPreviewUrl)}</code>.` : ''}
+          </p>
+          ${state.verifyPreviewCode ? `<div class="notice-banner info" style="margin-bottom:14px;"><strong>Dev / Local Verification Code:</strong> <code>${esc(state.verifyPreviewCode)}</code> (Live email transport is not configured yet).</div>` : ''}
+          <div id="auth-error-banner" class="error-banner" hidden></div>
+          <form id="verify-email-form" style="display:flex;flex-direction:column;gap:13px;" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="verify-email-input">Email</label>
+              <input id="verify-email-input" type="email" class="form-input" value="${esc(email)}" placeholder="you@company.com" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="verify-code-input">6-Digit Verification Code</label>
+              <input id="verify-code-input" type="text" class="form-input mono-text" maxlength="10" placeholder="Enter 6-digit code" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Verify &amp; Continue →</button>
+          </form>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);" class="auth-sub-links">
+            <button type="button" id="resend-verify-btn" class="btn btn-secondary btn-sm">Resend Code</button>
+            <a href="#/login" style="color:var(--cyan);font-weight:600;">Back to Log in</a>
+          </div>
+        </div>
+      </main>
+    `;
+  }
+
+  if (mode === 'forgot-password') {
+    return `
+      ${renderHeader()}
+      <main class="auth-page">
+        <div class="auth-card">
+          <h1 style="margin:0 0 6px;font-size:23px;font-weight:800;">Reset your password</h1>
+          <p class="muted-text" style="margin:0 0 18px;font-size:13.5px;">Enter the email tied to your DetectBug workspace to request a password reset code.</p>
+          <div id="auth-error-banner" class="error-banner" hidden></div>
+          <form id="forgot-password-form" style="display:flex;flex-direction:column;gap:13px;" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="forgot-email-input">Work Email</label>
+              <input id="forgot-email-input" type="email" class="form-input" value="${esc(state.resetEmail)}" placeholder="you@company.com" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Send Reset Code →</button>
+          </form>
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);" class="auth-sub-links">
+            <a href="#/reset-password" style="color:var(--cyan);font-weight:600;">Already have a reset code?</a>
+            <a href="#/login" class="muted-text">Back to Log in</a>
+          </div>
+        </div>
+      </main>
+    `;
+  }
+
+  if (mode === 'reset-password') {
+    return `
+      ${renderHeader()}
+      <main class="auth-page">
+        <div class="auth-card">
+          <h1 style="margin:0 0 6px;font-size:23px;font-weight:800;">Create new password</h1>
+          <p class="muted-text" style="margin:0 0 16px;font-size:13.5px;">Enter your email, reset code, and new password.</p>
+          ${state.resetPreviewCode ? `<div class="notice-banner info" style="margin-bottom:14px;"><strong>Dev / Local Reset Code:</strong> <code>${esc(state.resetPreviewCode)}</code></div>` : ''}
+          <div id="auth-error-banner" class="error-banner" hidden></div>
+          <form id="reset-password-form" style="display:flex;flex-direction:column;gap:13px;" novalidate>
+            <div class="form-group">
+              <label class="form-label" for="reset-email-input">Email</label>
+              <input id="reset-email-input" type="email" class="form-input" value="${esc(state.resetEmail)}" placeholder="you@company.com" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reset-token-input">Reset Code</label>
+              <input id="reset-token-input" type="text" class="form-input mono-text" placeholder="e.g. A1B2C3D4" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reset-password-input">New Password</label>
+              <input id="reset-password-input" type="password" class="form-input" placeholder="Minimum 8 characters" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="reset-confirm-input">Confirm New Password</label>
+              <input id="reset-confirm-input" type="password" class="form-input" placeholder="Re-enter new password" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Update Password →</button>
+          </form>
+        </div>
+      </main>
+    `;
+  }
+
   const isSignup = mode === 'signup';
   return `
     ${renderHeader()}
     <main class="auth-page">
       <div class="auth-card">
-        <h1 style="margin:0 0 6px;font-size:24px;font-weight:800;">${isSignup ? 'Create your Monitoring account' : 'Log in to Website Monitoring'}</h1>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          ${icons.detectbugMark}
+          <div>
+            <div style="font-weight:800;font-size:15px;">DetectBug <span style="color:var(--muted);font-weight:600;">by BuildMesh</span></div>
+            <div class="mono-text muted-text" style="font-size:11px;">detectbug.dev</div>
+          </div>
+        </div>
+        <h1 style="margin:0 0 6px;font-size:24px;font-weight:800;">${isSignup ? 'Create your DetectBug account' : 'Log in to DetectBug'}</h1>
         <p class="muted-text" style="margin:0 0 18px;font-size:13.5px;">
-          ${isSignup ? 'Start on Starter (Free) with up to 3 monitored websites.' : 'Sign in to view website health, AI diagnostics, and your Auto-Fix Center.'}
+          ${isSignup ? 'Start on Starter (Free) with Quick Preview &amp; up to 3 monitored websites.' : 'Sign in to run live website checks, AI diagnostics, and Auto-Fix workflows.'}
         </p>
 
-        ${state.pendingPlan && isSignup ? `<div class="notice-banner info">Selected: <strong>${esc(state.pendingPlan)}</strong> — create your free workspace first; Lemon Squeezy upgrade opens separately once credentials are configured.</div>` : ''}
+        ${state.pendingQuickPreviewUrl ? `<div class="notice-banner info" style="margin-bottom:12px;"><strong>Quick Preview Ready:</strong> Verify your account to automatically scan <code>${esc(state.pendingQuickPreviewUrl)}</code>.</div>` : ''}
+        ${state.pendingPlan && isSignup ? `<div class="notice-banner info" style="margin-bottom:12px;">Selected: <strong>${esc(state.pendingPlan)}</strong> — create your free workspace first; Lemon Squeezy upgrade opens separately once credentials are configured.</div>` : ''}
 
         <div class="oauth-row" role="group" aria-label="Single sign-on options">
           <button type="button" class="oauth-btn" id="oauth-google-btn" data-oauth-provider="google">${icons.google}<span>Continue with Google</span></button>
@@ -369,7 +531,10 @@ function renderAuthView(mode) {
             <span class="field-error" id="err-email"></span>
           </div>
           <div class="form-group">
-            <label class="form-label" for="auth-password">Password</label>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label class="form-label" for="auth-password">Password</label>
+              ${!isSignup ? `<a href="#/forgot-password" style="font-size:12px;color:var(--cyan);font-weight:600;">Forgot password?</a>` : ''}
+            </div>
             <input id="auth-password" type="password" class="form-input" placeholder="${isSignup ? 'Minimum 8 characters' : 'Enter password'}" required />
             <span class="field-error" id="err-password"></span>
           </div>
@@ -382,11 +547,11 @@ function renderAuthView(mode) {
                 </div>`
               : ''
           }
-          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:4px;">${isSignup ? 'Create Free Account →' : 'Log In to Workspace →'}</button>
+          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:4px;">${isSignup ? 'Create Account &amp; Verify Email →' : 'Log In to DetectBug →'}</button>
         </form>
 
         <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;">
-          ${isSignup ? '<span class="muted-text">Already registered? <a href="#/login" style="color:var(--primary);font-weight:600;">Log in</a></span>' : '<span class="muted-text">No account? <a href="#/signup" style="color:var(--primary);font-weight:600;">Create Free Account</a></span>'}
+          ${isSignup ? '<span class="muted-text">Already registered? <a href="#/login" style="color:var(--cyan);font-weight:600;">Log in</a></span>' : '<span class="muted-text">No account? <a href="#/signup" style="color:var(--cyan);font-weight:600;">Create Free Account</a></span>'}
           <button type="button" id="demo-login-btn" class="btn btn-ghost btn-sm">Demo Preview</button>
         </div>
       </div>
@@ -417,8 +582,11 @@ function renderDashboardShell(pageTitle, bodyHtml) {
         <div>
           <div style="display:flex;align-items:center;justify-content:space-between;padding:4px;">
             <a href="#/" id="dash-home-exit" class="brand-logo" style="font-size:15px;">
-              <span class="brand-mark" aria-hidden="true">SP</span>
-              <span>Website Monitoring</span>
+              ${icons.detectbugMark}
+              <span class="brand-lockup-text">
+                <span class="brand-wordmark" style="font-size:15px;">Detect<span class="brand-wordmark-accent">Bug</span></span>
+                <span class="brand-byline">BuildMesh SaaS</span>
+              </span>
             </a>
             <button type="button" class="btn btn-ghost btn-sm dash-mobile-bar" id="close-dash-sidebar" aria-label="Close navigation">${icons.close}</button>
           </div>
@@ -450,8 +618,8 @@ function renderDashboardShell(pageTitle, bodyHtml) {
             <div>
               <div class="sidebar-label">Data Source</div>
               <div class="sidebar-value" style="display:flex;align-items:center;gap:6px;">
-                <span class="status-dot ${cfg.mode === 'remote' ? 'healthy' : 'info'}"></span>
-                <span>${cfg.mode === 'remote' ? 'PHP REST Backend' : 'Local Preview'}</span>
+                <span class="status-dot ${cfg.mode === 'remote' ? 'healthy' : 'warning'}"></span>
+                <span>${cfg.mode === 'remote' ? 'Production Backend API' : 'Local Preview Only'}</span>
               </div>
             </div>
           </div>
@@ -582,7 +750,7 @@ function renderModal() {
           <p class="muted-text" style="margin:0 0 12px;font-size:13.5px;">Add this meta tag inside <code>&lt;head&gt;</code> on <strong>${esc(site.url)}</strong> (or TXT DNS record) before enabling automated scans:</p>
           <div class="code-diff-box" style="margin-bottom:14px;">
             <div class="diff-lines">
-              <div class="diff-line add">&lt;meta name="sitepulse-verification" content="${esc(site.verificationToken || 'sp-verify-token')}" /&gt;</div>
+              <div class="diff-line add">&lt;meta name="detectbug-verification" content="${esc(site.verificationToken || 'db-verify-token')}" /&gt;</div>
             </div>
           </div>
           <div style="display:flex;justify-content:flex-end;gap:8px;">
@@ -843,6 +1011,9 @@ function render() {
   if (state.route === '#/') html = renderLandingPage(state, renderHeader, renderFooter);
   else if (state.route === '#/login') html = renderAuthView('login');
   else if (state.route === '#/signup') html = renderAuthView('signup');
+  else if (state.route === '#/verify-email') html = renderAuthView('verify-email');
+  else if (state.route === '#/forgot-password') html = renderAuthView('forgot-password');
+  else if (state.route === '#/reset-password') html = renderAuthView('reset-password');
   else if (state.route === '#/dashboard') html = renderDashboardShell('Monitoring Overview', renderOverviewView(state));
   else if (state.route === '#/sites') html = renderDashboardShell('Monitored Websites', renderSitesView(state));
   else if (state.route === '#/issues') html = renderDashboardShell('AI Website Diagnostics', renderIssuesView(state));
@@ -957,13 +1128,65 @@ window.addEventListener(
   { passive: true }
 );
 
+async function runAuthenticatedQuickPreview(targetUrl) {
+  const normalized = normalizeUrl(targetUrl || state.heroDemo.url);
+  if (!normalized) {
+    showToast('Enter a valid URL (e.g. https://yourwebsite.com)', 'error');
+    return;
+  }
+  state.heroDemo.url = normalized;
+  state.heroDemo.error = '';
+  state.heroDemo.scanning = true;
+  state.heroDemo.progress = 22;
+  state.heroDemo.stageLabel = 'Running live HTTP, TLS & availability checks...';
+  render();
+
+  const timer = setInterval(() => {
+    if (state.heroDemo.scanning && state.heroDemo.progress < 86) {
+      state.heroDemo.progress += 12;
+      state.heroDemo.stageLabel = state.heroDemo.progress >= 55
+        ? 'Checking internal links, JS runtime errors & accessibility...'
+        : 'Inspecting SSL/TLS certificate & response headers...';
+      render();
+    }
+  }, 500);
+
+  try {
+    const res = await api.quickPreview.scan(normalized);
+    clearInterval(timer);
+    state.heroDemo.scanning = false;
+    state.heroDemo.progress = 100;
+    state.heroDemo.result = res;
+    savePendingQpUrl('');
+    render();
+    showToast(`Quick Preview complete (${res.scan.healthScore}% health · ${res.issues.length} issue(s))`);
+    document.getElementById('quick-preview-results')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch (err) {
+    clearInterval(timer);
+    state.heroDemo.scanning = false;
+    const rawMsg = String(err?.message || 'Quick Preview scan failed.');
+    state.heroDemo.error = rawMsg.replace(/^BACKEND_REQUIRED:\s*/, '');
+    savePendingQpUrl('');
+    render();
+    showToast(state.heroDemo.error, 'error');
+  }
+}
+
 async function completeAuthRedirect(user, isNew, label) {
   state.user = user;
   state.modal = null;
-  const dest = state.redirectAfterAuth || '#/dashboard';
+  const qpUrl = state.pendingQuickPreviewUrl || readPendingQpUrl();
+  const wantsQp = Boolean(qpUrl || (state.redirectAfterAuth && state.redirectAfterAuth.includes('quickPreview=run')));
+  const dest = wantsQp
+    ? `#/?quickPreview=run${qpUrl ? `&url=${encodeURIComponent(qpUrl)}` : ''}`
+    : (state.redirectAfterAuth || '#/dashboard');
   state.redirectAfterAuth = null;
+  if (wantsQp) {
+    state.autoTriggerQuickPreview = true;
+    if (qpUrl) state.heroDemo.url = qpUrl;
+  }
   await refreshWorkspaceData();
-  showToast(isNew ? `Starter account created via ${label}` : `Signed in via ${label}`);
+  showToast(isNew ? `Verified DetectBug account via ${label}` : `Signed in via ${label}`);
   navigate(dest);
 }
 
@@ -1381,8 +1604,21 @@ document.addEventListener('click', async (e) => {
     return;
   }
 
+  if (e.target.closest('#resend-verify-btn')) {
+    const email = (document.getElementById('verify-email-input')?.value || state.verifyEmailAddress || '').trim();
+    if (!email) { showToast('Enter your email address first', 'error'); return; }
+    try {
+      const res = await api.auth.resendVerification(email);
+      state.verifyEmailAddress = email;
+      if (res.devVerificationCode) state.verifyPreviewCode = res.devVerificationCode;
+      showToast(res.message || 'Verification code refreshed');
+      render();
+    } catch (err) { showToast(err.message, 'error'); }
+    return;
+  }
+
   if (e.target.closest('#export-json-btn')) {
-    downloadFile('website-monitoring-report.json', JSON.stringify({ exportedAt: new Date().toISOString(), sites: state.sites, scans: state.scans, issues: state.issues }, null, 2), 'application/json');
+    downloadFile('detectbug-monitoring-report.json', JSON.stringify({ exportedAt: new Date().toISOString(), sites: state.sites, scans: state.scans, issues: state.issues }, null, 2), 'application/json');
   }
 });
 
@@ -1391,26 +1627,19 @@ document.addEventListener('submit', async (e) => {
     e.preventDefault();
     const raw = document.getElementById('hero-url-input')?.value || '';
     const normalized = normalizeUrl(raw);
-    if (!normalized) { showToast('Enter a valid URL (e.g. https://yourstore.com)', 'error'); return; }
+    if (!normalized) { showToast('Enter a valid URL (e.g. https://yourwebsite.com)', 'error'); return; }
     state.heroDemo.url = normalized;
-    state.heroDemo.scanning = true;
-    state.heroDemo.progress = 10;
-    state.heroDemo.stageLabel = 'Running preview check...';
-    render();
-    try {
-      const sim = await runLocalScanSimulation({ id: 'preview', name: normalized, url: normalized, mode: 'automatic' }, (st) => {
-        state.heroDemo.progress = st.pct;
-        state.heroDemo.stageLabel = st.label;
-        render();
-      }, { fast: true });
-      state.heroDemo.scanning = false;
-      state.heroDemo.result = { site: { url: normalized }, scan: sim.scan, issues: sim.issues };
-      render();
-    } catch (err) {
-      state.heroDemo.scanning = false;
-      render();
-      showToast(err.message, 'error');
+    state.heroDemo.error = '';
+
+    // Quick Preview requires a real authenticated, email-verified DetectBug account
+    if (!state.user || state.user.isDemo) {
+      savePendingQpUrl(normalized);
+      state.redirectAfterAuth = '#/?quickPreview=run';
+      showToast('Create or sign in to a free DetectBug account to run Quick Preview', 'info');
+      navigate(`#/signup?next=quick-preview&url=${encodeURIComponent(normalized)}`);
+      return;
     }
+    await runAuthenticatedQuickPreview(normalized);
     return;
   }
 
@@ -1434,8 +1663,15 @@ document.addEventListener('submit', async (e) => {
       if (password !== confirm) { document.getElementById('err-confirm').textContent = 'Passwords do not match.'; hasErr = true; }
       if (hasErr) return;
       try {
-        const user = await api.auth.signup({ name, email, password });
-        await completeAuthRedirect(user, true, 'Email');
+        const res = await api.auth.signup({ name, email, password, confirmPassword: confirm });
+        if (res && res.requiresVerification) {
+          state.verifyEmailAddress = res.email || email;
+          state.verifyPreviewCode = res.devVerificationCode || '';
+          showToast(res.message || 'Check your email for the 6-digit verification code', 'info');
+          navigate('#/verify-email');
+        } else {
+          await completeAuthRedirect(res.user || res, true, 'Email');
+        }
       } catch (err) { banner.textContent = err.message; banner.hidden = false; }
     } else {
       if (!password) { document.getElementById('err-password').textContent = 'Password is required.'; hasErr = true; }
@@ -1443,7 +1679,78 @@ document.addEventListener('submit', async (e) => {
       try {
         const user = await api.auth.login({ email, password });
         await completeAuthRedirect(user, false, 'Email');
-      } catch (err) { banner.textContent = err.message; banner.hidden = false; }
+      } catch (err) {
+        if (err && err.code === 'EMAIL_UNVERIFIED') {
+          state.verifyEmailAddress = err.email || email;
+          const r = await api.auth.resendVerification(state.verifyEmailAddress).catch(() => null);
+          state.verifyPreviewCode = r?.devVerificationCode || '';
+          showToast('Complete email verification before logging in', 'info');
+          navigate('#/verify-email');
+          return;
+        }
+        banner.textContent = err.message;
+        banner.hidden = false;
+      }
+    }
+    return;
+  }
+
+  if (e.target.id === 'verify-email-form') {
+    e.preventDefault();
+    const banner = document.getElementById('auth-error-banner');
+    banner.hidden = true;
+    const email = (document.getElementById('verify-email-input')?.value || state.verifyEmailAddress || '').trim();
+    const code = (document.getElementById('verify-code-input')?.value || '').trim();
+    if (!email || !code) {
+      banner.textContent = 'Enter both your email and verification code.';
+      banner.hidden = false;
+      return;
+    }
+    try {
+      const user = await api.auth.verifyEmail({ email, code });
+      state.verifyPreviewCode = '';
+      await completeAuthRedirect(user, true, 'Email Verification');
+    } catch (err) {
+      banner.textContent = err.message;
+      banner.hidden = false;
+    }
+    return;
+  }
+
+  if (e.target.id === 'forgot-password-form') {
+    e.preventDefault();
+    const banner = document.getElementById('auth-error-banner');
+    banner.hidden = true;
+    const email = (document.getElementById('forgot-email-input')?.value || '').trim();
+    try {
+      const res = await api.auth.forgotPassword(email);
+      state.resetEmail = email;
+      state.resetPreviewCode = res.devResetToken || '';
+      showToast(res.message || 'Password reset code issued', 'info');
+      navigate('#/reset-password');
+    } catch (err) {
+      banner.textContent = err.message;
+      banner.hidden = false;
+    }
+    return;
+  }
+
+  if (e.target.id === 'reset-password-form') {
+    e.preventDefault();
+    const banner = document.getElementById('auth-error-banner');
+    banner.hidden = true;
+    const email = (document.getElementById('reset-email-input')?.value || '').trim();
+    const token = (document.getElementById('reset-token-input')?.value || '').trim();
+    const newPassword = document.getElementById('reset-password-input')?.value || '';
+    const confirmPassword = document.getElementById('reset-confirm-input')?.value || '';
+    try {
+      const res = await api.auth.resetPassword({ email, token, newPassword, confirmPassword });
+      state.resetPreviewCode = '';
+      showToast(res.message || 'Password updated! Please log in.');
+      navigate('#/login');
+    } catch (err) {
+      banner.textContent = err.message;
+      banner.hidden = false;
     }
     return;
   }
@@ -1493,7 +1800,8 @@ document.addEventListener('submit', async (e) => {
 
   if (e.target.id === 'backend-cfg-form') {
     e.preventDefault();
-    saveBackendConfig({ mode: document.getElementById('cfg-mode').value, baseUrl: document.getElementById('cfg-url').value });
+    saveBackendConfig({ mode: document.getElementById('cfg-mode').value, baseUrl: document.getElementById('cfg-url').value, override: true });
+    await refreshWorkspaceData().catch(() => {});
     showToast('API adapter updated');
     render();
     return;

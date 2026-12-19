@@ -1,27 +1,29 @@
 :root {
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --slate-950: #020617;
-  --slate-900: #0f172a;
-  --slate-800: #1e293b;
-  --ink: #0f172a;
-  --ink-soft: #334155;
-  --muted: #475569;
-  --accent: #059669;
-  --accent-bright: #10b981;
-  --accent-soft: #ecfdf5;
-  --accent-border: #a7f3d0;
-  --yellow: #facc15;
-  --yellow-bright: #fde047;
-  --yellow-ink: #09090b;
-  --indigo: #4f46e5;
-  --indigo-soft: #eef2ff;
-  --danger: #dc2626;
-  --danger-soft: #fee2e2;
-  --warn: #d97706;
-  --warn-soft: #fef3c7;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
+  color-scheme: dark;
+  --bg: #080F1E;
+  --surface: #111D32;
+  --slate-950: #050A14;
+  --slate-900: #080F1E;
+  --slate-800: #0D1729;
+  --ink: #F8FAFC;
+  --ink-soft: #CBD5E1;
+  --muted: #94A3B8;
+  --accent: #3B82F6;
+  --accent-bright: #22D3EE;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-border: rgba(34, 211, 238, 0.32);
+  --yellow: #3B82F6;
+  --yellow-bright: #22D3EE;
+  --yellow-ink: #F8FAFC;
+  --indigo: #3B82F6;
+  --indigo-soft: rgba(59, 130, 246, 0.16);
+  --danger: #EF4444;
+  --danger-soft: rgba(239, 68, 68, 0.15);
+  --warn: #F59E0B;
+  --warn-soft: rgba(245, 158, 11, 0.15);
+  --success: #22C55E;
+  --border: #243247;
+  --border-strong: #324460;
   --radius: 18px;
   --radius-lg: 24px;
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -2098,4 +2100,54 @@ code, pre {
   .mon-kpi-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Unified Dark Navy Overrides */
+body,
+.section {
+  background: #080F1E !important;
+  color: #F8FAFC !important;
+}
+.section-alt,
+.footer,
+.mon-table th,
+.mon-toolbar,
+.mon-pages-strip,
+.mon-browser-head {
+  background: #0D1729 !important;
+  border-color: #243247 !important;
+  color: #94A3B8 !important;
+}
+.mon-shell,
+.mon-panel,
+.mon-flagged-block,
+.card,
+.price-card,
+.faq-item,
+.cta-band,
+.mon-kpi-card {
+  background: #111D32 !important;
+  border-color: #243247 !important;
+  color: #F8FAFC !important;
+}
+.btn-yellow,
+.btn-primary {
+  background: #3B82F6 !important;
+  color: #F8FAFC !important;
+  border-color: #3B82F6 !important;
+}
+.btn-outline-dark,
+.btn-outline,
+.monitor-filter-btn {
+  background: #0D1729 !important;
+  color: #F8FAFC !important;
+  border-color: #243247 !important;
+}
+.monitor-filter-btn.is-active {
+  background: rgba(59, 130, 246, 0.2) !important;
+  border-color: #22D3EE !important;
+  color: #22D3EE !important;
+}
+.hl-emerald {
+  color: #22D3EE !important;
 }

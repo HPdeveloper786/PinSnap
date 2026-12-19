@@ -207,7 +207,10 @@ export function saveBackendConfig(cfg) {
   const rt = getRuntimeSiteConfig();
   const next = {
     mode: cfg.mode === 'remote' ? 'remote' : 'local',
-    baseUrl: String(cfg.baseUrl || '').trim().replace(/\/+$/, '') || rt.apiBaseUrl
+    baseUrl: String(cfg.baseUrl || '').trim().replace(/\/+$/, '') || rt.apiBaseUrl,
+    engine: cfg.engine || (cfg.mode === 'remote' ? 'remote-api' : 'browser-preview'),
+    browserChecksAvailable: Boolean(cfg.browserChecksAvailable),
+    override: Boolean(cfg.override)
   };
   writeJson(KEYS.BACKEND_CFG, next);
   return next;
@@ -215,32 +218,37 @@ export function saveBackendConfig(cfg) {
 
 export async function autoDetectRemoteBackend() {
   const manual = readJson(KEYS.BACKEND_CFG, null);
-  if (manual && manual.mode) return getBackendConfig();
+  if (manual && manual.override) return getBackendConfig();
 
   const rt = getRuntimeSiteConfig();
   if (rt.apiMode === 'local') return saveBackendConfig({ mode: 'local', baseUrl: rt.apiBaseUrl });
   if (rt.apiMode === 'remote') return saveBackendConfig({ mode: 'remote', baseUrl: rt.apiBaseUrl });
 
-  // Skip auto-probe on static preview hosts (GitHub Pages / file: / static local ports) to avoid 404s
   const host = window.location.hostname || '';
-  const isStaticDev = (['127.0.0.1', 'localhost'].includes(host) && ['4173', '4174', '4175', '4176'].includes(window.location.port)) || host.endsWith('.github.io') || window.location.protocol === 'file:';
-  if (isStaticDev) return getBackendConfig();
+  if (host.endsWith('.github.io') || window.location.protocol === 'file:') {
+    return saveBackendConfig({ mode: 'local', baseUrl: rt.apiBaseUrl });
+  }
 
   try {
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), 2200) : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 1800) : null;
     const res = await fetch(`${rt.apiBaseUrl}/health`, { signal: ctrl?.signal });
     if (timer) clearTimeout(timer);
     if (res.ok) {
       const data = await res.json().catch(() => null);
       if (data && data.ok) {
-        return saveBackendConfig({ mode: 'remote', baseUrl: rt.apiBaseUrl });
+        return saveBackendConfig({
+          mode: 'remote',
+          baseUrl: rt.apiBaseUrl,
+          engine: data.engine || 'remote-api',
+          browserChecksAvailable: Boolean(data.browserChecksAvailable)
+        });
       }
     }
   } catch {
-    // Stay in standalone local mode if PHP backend is not mounted
+    // Stay in standalone Local Preview mode if backend API is not mounted on this host
   }
-  return getBackendConfig();
+  return saveBackendConfig({ mode: 'local', baseUrl: rt.apiBaseUrl });
 }
 
 const QA_CLEANUP_EMAILS = new Set([
@@ -284,31 +292,7 @@ async function ensureSeedData() {
     seedUserWorkspace(users[existingIdx].id);
   }
 
-  const seedAccounts = [
-    { id: 'usr_agency_1', name: 'Agency Admin', email: 'agency@sitepulse.io', pass: 'AgencyPass123!' },
-    { id: 'usr_owner_1', name: 'Site Owner', email: 'admin@pinsnap.io', pass: 'OwnerPass#2026' }
-  ];
-  for (const acc of seedAccounts) {
-    const idx = users.findIndex((u) => u.email === acc.email);
-    if (idx === -1) {
-      const h = await hashPassword(acc.pass);
-      users.push({
-        id: acc.id,
-        name: acc.name,
-        email: acc.email,
-        passwordHash: h,
-        plan: 'Agency',
-        isDemo: false,
-        createdAt: new Date().toISOString()
-      });
-      writeJson(KEYS.USERS, users);
-      const db = readJson(KEYS.DATA, {});
-      if (!db[acc.id]) {
-        db[acc.id] = { sites: [], scans: [], issues: [], integrations: [], integrationLogs: [] };
-        writeJson(KEYS.DATA, db);
-      }
-    }
-  }
+  // Only seed the isolated read-only demo workspace in Local Preview mode; real signups initialize empty buckets.
 }
 
 function seedUserWorkspace(userId) {
@@ -601,58 +585,188 @@ async function remoteRequest(path, options = {}) {
 
 export const api = {
   auth: {
-    async signup({ name, email, password }) {
+    async signup({ name, email, password, confirmPassword }) {
       const cfg = getBackendConfig();
       if (cfg.mode === 'remote') {
         const data = await remoteRequest('/auth/signup', {
           method: 'POST',
-          body: JSON.stringify({ name, email, password })
+          body: JSON.stringify({ name, email, password, confirmPassword: confirmPassword ?? password })
         });
-        writeJson(KEYS.SESSION, { user: data.user, token: data.token });
-        return data.user;
+        if (data.token && data.user && !data.requiresVerification) {
+          writeJson(KEYS.SESSION, { user: data.user, token: data.token });
+        }
+        return data;
       }
 
       await ensureSeedData();
       const cleanEmail = String(email || '').trim().toLowerCase();
       const cleanName = String(name || '').trim();
+      const pass = String(password || '');
+      const conf = confirmPassword !== undefined ? String(confirmPassword) : pass;
       if (!cleanName) throw new Error('Full name is required.');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error('Please enter a valid email address.');
-      if (String(password || '').length < 8) throw new Error('Password must be at least 8 characters.');
+      if (pass.length < 8) throw new Error('Password must be at least 8 characters.');
+      if (pass !== conf) throw new Error('Passwords do not match.');
 
       const users = readJson(KEYS.USERS, []);
-      if (users.some((u) => u.email === cleanEmail)) {
+      const existing = users.find((u) => u.email === cleanEmail);
+      if (existing && existing.emailVerified !== false) {
         throw new Error('An account with this email already exists. Please log in instead.');
       }
 
-      const passwordHash = await hashPassword(password);
-      const user = {
-        id: 'usr_' + Date.now(),
-        name: cleanName,
-        email: cleanEmail,
-        passwordHash,
-        plan: 'Starter',
-        createdAt: new Date().toISOString()
-      };
-      users.push(user);
+      const passwordHash = await hashPassword(pass);
+      const verificationCode = String(Math.floor(100000 + Math.random() * 900000));
+      const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+      let user;
+      if (existing) {
+        existing.name = cleanName;
+        existing.passwordHash = passwordHash;
+        existing.emailVerified = false;
+        existing.verificationCode = verificationCode;
+        existing.verificationExpiresAt = expiresAt;
+        user = existing;
+      } else {
+        user = {
+          id: 'usr_' + Date.now(),
+          name: cleanName,
+          email: cleanEmail,
+          passwordHash,
+          plan: 'Starter',
+          emailVerified: false,
+          verificationCode,
+          verificationExpiresAt: expiresAt,
+          createdAt: new Date().toISOString()
+        };
+        users.push(user);
+      }
       writeJson(KEYS.USERS, users);
 
-      // Initialize clean workspace for new user
       const db = readJson(KEYS.DATA, {});
-      db[user.id] = { sites: [], scans: [], issues: [], integrations: [], integrationLogs: [], invoices: [] };
-      writeJson(KEYS.DATA, db);
+      if (!db[user.id]) {
+        db[user.id] = { sites: [], scans: [], issues: [], integrations: [], integrationLogs: [], invoices: [] };
+        writeJson(KEYS.DATA, db);
+      }
 
-      const safeUser = { id: user.id, name: user.name, email: user.email, plan: user.plan, isDemo: false, createdAt: user.createdAt };
-      writeJson(KEYS.SESSION, { user: safeUser, token: 'local_' + user.id });
-      return safeUser;
+      return {
+        requiresVerification: true,
+        email: cleanEmail,
+        emailDelivery: 'local_preview',
+        devVerificationCode: verificationCode,
+        message: `Local preview verification code: ${verificationCode}. Live email delivery requires the DetectBug backend.`
+      };
+    },
+
+    async verifyEmail({ email, code }) {
+      const cfg = getBackendConfig();
+      if (cfg.mode === 'remote') {
+        const data = await remoteRequest('/auth/verify-email', {
+          method: 'POST',
+          body: JSON.stringify({ email, code })
+        });
+        writeJson(KEYS.SESSION, { user: data.user, token: data.token });
+        return data.user;
+      }
+
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const cleanCode = String(code || '').trim();
+      const users = readJson(KEYS.USERS, []);
+      const found = users.find((u) => u.email === cleanEmail);
+      if (!found) throw new Error('Account not found.');
+      if (found.emailVerified !== false) {
+        const safe = { id: found.id, name: found.name, email: found.email, plan: found.plan || 'Starter', emailVerified: true, isDemo: false, createdAt: found.createdAt };
+        writeJson(KEYS.SESSION, { user: safe, token: 'local_' + found.id });
+        return safe;
+      }
+      if (!found.verificationCode || found.verificationCode !== cleanCode) {
+        throw new Error('Invalid verification code.');
+      }
+      found.emailVerified = true;
+      delete found.verificationCode;
+      delete found.verificationExpiresAt;
+      writeJson(KEYS.USERS, users);
+      const safe = { id: found.id, name: found.name, email: found.email, plan: found.plan || 'Starter', emailVerified: true, isDemo: false, createdAt: found.createdAt };
+      writeJson(KEYS.SESSION, { user: safe, token: 'local_' + found.id });
+      return safe;
+    },
+
+    async resendVerification(email) {
+      const cfg = getBackendConfig();
+      if (cfg.mode === 'remote') {
+        return remoteRequest('/auth/resend-verification', {
+          method: 'POST',
+          body: JSON.stringify({ email })
+        });
+      }
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const users = readJson(KEYS.USERS, []);
+      const found = users.find((u) => u.email === cleanEmail);
+      if (!found) throw new Error('Account not found.');
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      found.verificationCode = code;
+      writeJson(KEYS.USERS, users);
+      return { ok: true, emailDelivery: 'local_preview', devVerificationCode: code, message: `Verification code refreshed (${code}).` };
+    },
+
+    async forgotPassword(email) {
+      const cfg = getBackendConfig();
+      if (cfg.mode === 'remote') {
+        return remoteRequest('/auth/forgot-password', {
+          method: 'POST',
+          body: JSON.stringify({ email })
+        });
+      }
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error('Enter a valid email address.');
+      const users = readJson(KEYS.USERS, []);
+      const found = users.find((u) => u.email === cleanEmail && !u.isDemo);
+      if (!found) {
+        return { ok: true, emailDelivery: 'local_preview', message: 'If an account matches that email, reset instructions have been prepared.' };
+      }
+      const token = Math.random().toString(16).slice(2, 10).toUpperCase();
+      found.resetToken = token;
+      writeJson(KEYS.USERS, users);
+      return { ok: true, emailDelivery: 'local_preview', devResetToken: token, message: `Local preview reset code: ${token}` };
+    },
+
+    async resetPassword({ email, token, newPassword, confirmPassword }) {
+      const cfg = getBackendConfig();
+      if (cfg.mode === 'remote') {
+        return remoteRequest('/auth/reset-password', {
+          method: 'POST',
+          body: JSON.stringify({ email, token, newPassword, confirmPassword })
+        });
+      }
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const pass = String(newPassword || '');
+      if (pass.length < 8) throw new Error('New password must be at least 8 characters.');
+      if (confirmPassword !== undefined && pass !== String(confirmPassword)) throw new Error('Passwords do not match.');
+      const users = readJson(KEYS.USERS, []);
+      const found = users.find((u) => u.email === cleanEmail);
+      if (!found || !found.resetToken || found.resetToken !== String(token || '').trim().toUpperCase()) {
+        throw new Error('Invalid reset code or email.');
+      }
+      found.passwordHash = await hashPassword(pass);
+      found.emailVerified = true;
+      delete found.resetToken;
+      writeJson(KEYS.USERS, users);
+      return { ok: true, message: 'Password updated cleanly. You can now log in.' };
     },
 
     async login({ email, password }) {
       const cfg = getBackendConfig();
       if (cfg.mode === 'remote') {
-        const data = await remoteRequest('/auth/login', {
+        const res = await fetch(`${cfg.baseUrl}/auth/login`, {
           method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password })
         });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const err = new Error(data.message || `Request failed (${res.status})`);
+          err.code = data.code || '';
+          err.email = data.email || email;
+          throw err;
+        }
         writeJson(KEYS.SESSION, { user: data.user, token: data.token });
         return data.user;
       }
@@ -667,6 +781,12 @@ export const api = {
       if (found.passwordHash !== passwordHash) {
         throw new Error('Invalid email or password.');
       }
+      if (found.emailVerified === false && !found.isDemo) {
+        const err = new Error('Please verify your email address before logging in.');
+        err.code = 'EMAIL_UNVERIFIED';
+        err.email = cleanEmail;
+        throw err;
+      }
 
       const isDemo = Boolean(found.isDemo || found.email === 'demo@sitepulse.io');
       const safeUser = {
@@ -677,6 +797,7 @@ export const api = {
         authProvider: found.authProvider || 'email',
         providers: Array.isArray(found.providers) ? found.providers : [found.authProvider || 'email'],
         oauthHandle: found.oauthHandle || '',
+        emailVerified: true,
         isDemo,
         createdAt: found.createdAt
       };
@@ -927,13 +1048,10 @@ export const api = {
 
     async verifyOwnership(siteId) {
       const s = assertWritableSession();
-      const { db, bucket } = getUserBucket(s.user.id);
-      const site = bucket.sites.find((x) => x.id === siteId);
-      if (!site) throw new Error('Website not found.');
-      site.verified = true;
-      site.verifiedAt = new Date().toISOString();
-      writeJson(KEYS.DATA, db);
-      return site;
+      if (getBackendConfig().mode === 'remote') {
+        return remoteRequest(`/sites/${siteId}/verify`, { method: 'POST' });
+      }
+      throw new Error('Live domain ownership verification requires connecting the Backend REST API (PHP or Node server) so DNS TXT / meta tags can be verified.');
     },
 
     async updateSettings(siteId, patch) {
@@ -1001,37 +1119,17 @@ export const api = {
         site.nextScanAt = computeNextScanAt(site.schedule || 'Daily');
       }
 
-      // If autoSolve is active, also auto-solve existing open auto-fixable issues on this site
-      let extraSolved = 0;
-      if (site.mode === 'automatic' && site.autoSolve) {
-        const nowIso = new Date().toISOString();
-        for (const existing of bucket.issues) {
-          if (existing.siteId === site.id && existing.status !== 'resolved' && existing.autoFixable !== false) {
-            const fix = getSuggestedAutoFix(existing);
-            existing.status = 'resolved';
-            existing.autoSolved = true;
-            existing.resolvedBy = 'Auto-Solver';
-            existing.resolvedAt = nowIso;
-            existing.assignee = 'Auto-Solver';
-            existing.resolutionNote = fix.summary;
-            existing.fixDiff = fix.diff;
-            extraSolved += 1;
-          }
-        }
-        scan.backlogSolvedCount = extraSolved;
-      }
-
       bucket.scans.unshift(scan);
       bucket.issues = [...issues, ...bucket.issues];
 
-      // Auto-dispatch scan summary to connected integrations with autoSync enabled
+      // Auto-dispatch alert notifications ONLY to verified integrations with autoSync enabled
       for (const integ of bucket.integrations || []) {
-        if (integ.enabled && integ.autoSync) {
+        if (integ.enabled && integ.verified && integ.autoSync) {
           bucket.integrationLogs.unshift({
             id: 'ilog_' + Date.now() + '_' + integ.provider,
             provider: integ.provider,
-            event: scan.autoSolvedCount ? 'scan.auto_solved' : 'scan.completed',
-            summary: `${site.name}: ${scan.issuesFound} issues (${scan.autoSolvedCount || 0} auto-solved) · Health ${scan.healthScore}%`,
+            event: 'scan.completed',
+            summary: `${site.name}: ${scan.issuesFound} issues · Health ${scan.healthScore}% (Preview Alert)`,
             status: 'delivered',
             createdAt: new Date().toISOString()
           });
@@ -1040,7 +1138,7 @@ export const api = {
       if (bucket.integrationLogs.length > 50) bucket.integrationLogs.length = 50;
 
       writeJson(KEYS.DATA, db);
-      return { site, scan, issues, extraSolved };
+      return { site, scan, issues, extraSolved: 0 };
     },
 
     async runAutomaticCycle({ forceAll = false, onProgress } = {}) {
@@ -1058,10 +1156,9 @@ export const api = {
       });
 
       let scannedCount = 0;
-      let autoSolvedCount = 0;
       for (let i = 0; i < targets.length; i += 1) {
         const site = targets[i];
-        const res = await api.sites.runScan(
+        await api.sites.runScan(
           site.id,
           (st) => {
             if (typeof onProgress === 'function') {
@@ -1074,12 +1171,83 @@ export const api = {
               });
             }
           },
-          { trigger: 'automatic', autoSolve: site.autoSolve !== false, fast: true }
+          { trigger: 'automatic', autoSolve: false, fast: true }
         );
         scannedCount += 1;
-        autoSolvedCount += (res.scan.autoSolvedCount || 0) + (res.extraSolved || 0);
       }
-      return { scannedCount, autoSolvedCount };
+      return { scannedCount, autoSolvedCount: 0 };
+    }
+  },
+
+  metrics: {
+    async get() {
+      const s = getCurrentSession();
+      if (!s) return null;
+      if (getBackendConfig().mode === 'remote') return remoteRequest('/metrics');
+      const { bucket } = getUserBucket(s.user.id);
+      const sites = bucket.sites || [];
+      const scans = bucket.scans || [];
+      const issues = bucket.issues || [];
+      const integs = bucket.integrations || [];
+      const openIssues = issues.filter((i) => i.status !== 'resolved');
+      const resolvedIssues = issues.filter((i) => i.status === 'resolved');
+      const verifiedResolved = resolvedIssues.filter((i) => i.testingStatus === 'passed');
+      const scannedUptimes = sites.filter((x) => x.lastScanAt !== null && typeof x.uptime === 'number').map((x) => x.uptime);
+      return {
+        monitoredWebsites: sites.length,
+        healthyWebsites: sites.filter((x) => x.lastScanAt !== null && (x.healthScore ?? 0) >= 90 && openIssues.every((i) => i.siteId !== x.id)).length,
+        warningWebsites: sites.filter((x) => x.lastScanAt !== null && (x.healthScore ?? 0) >= 70 && ((x.healthScore ?? 100) < 90 || openIssues.some((i) => i.siteId === x.id))).length,
+        downtimeWebsites: sites.filter((x) => x.lastScanAt !== null && ((x.uptime ?? 100) < 95 || (x.healthScore ?? 100) < 70)).length,
+        detectedOpenIssues: openIssues.length,
+        resolvedIssues: resolvedIssues.length,
+        verifiedResolved: verifiedResolved.length,
+        verifiedIntegrations: integs.filter((i) => i.verified).length,
+        configuredIntegrations: integs.length,
+        averageHealth: scans.length ? Math.round(scans.reduce((a, b) => a + (typeof b.healthScore === 'number' ? b.healthScore : 0), 0) / scans.length) : null,
+        averageLatency: scans.length ? Math.round(scans.reduce((a, b) => a + (typeof b.responseMs === 'number' ? b.responseMs : 0), 0) / scans.length) : null,
+        fleetUptime: scannedUptimes.length ? Number((scannedUptimes.reduce((a, b) => a + b, 0) / scannedUptimes.length).toFixed(2)) : null,
+        totalScans: scans.length,
+        passedScans: scans.filter((x) => x.status === 'passed').length
+      };
+    }
+  },
+
+  activity: {
+    async list() {
+      const s = getCurrentSession();
+      if (!s) return [];
+      if (getBackendConfig().mode === 'remote') return remoteRequest('/activity');
+      const { bucket } = getUserBucket(s.user.id);
+      const events = [
+        ...(bucket.issues || []).slice(0, 8).map((iss) => ({
+          id: `evt_iss_${iss.id}`,
+          siteName: iss.siteName,
+          siteUrl: iss.siteUrl || iss.pageUrl,
+          eventType: iss.status === 'resolved' ? 'fix.verified' : 'issue.detected',
+          status: iss.status === 'resolved' ? 'passed' : iss.severity,
+          title: iss.status === 'resolved' ? `Fix Verified: ${iss.title}` : `Issue Detected: ${iss.title}`,
+          createdAt: iss.resolvedAt || iss.detectedAt || iss.createdAt
+        })),
+        ...(bucket.scans || []).slice(0, 8).map((sc) => ({
+          id: `evt_sc_${sc.id}`,
+          siteName: sc.siteName,
+          siteUrl: sc.siteUrl,
+          eventType: sc.status === 'failed' ? 'scan.failed' : 'scan.completed',
+          status: sc.status === 'passed' ? 'passed' : (sc.status === 'failed' ? 'failed' : 'warning'),
+          title: `${sc.siteName} scan (${sc.pagesScanned} pages, ${sc.responseMs} ms) · Health ${sc.healthScore}%`,
+          createdAt: sc.createdAt
+        })),
+        ...(bucket.integrationLogs || []).slice(0, 8).map((lg) => ({
+          id: `evt_lg_${lg.id}`,
+          siteName: lg.provider,
+          siteUrl: '',
+          eventType: lg.event,
+          status: lg.status === 'failed' ? 'failed' : 'info',
+          title: `${lg.provider}: ${lg.summary}`,
+          createdAt: lg.createdAt
+        }))
+      ];
+      return events.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 20);
     }
   },
 
@@ -1118,39 +1286,11 @@ export const api = {
       return issue;
     },
 
-    async autoSolve(issueId) {
-      const s = assertWritableSession();
-      if (getBackendConfig().mode === 'remote') {
-        return remoteRequest(`/issues/${issueId}/auto-solve`, { method: 'POST' });
-      }
-      const { db, bucket } = getUserBucket(s.user.id);
-      const issue = bucket.issues.find((x) => x.id === issueId);
-      if (!issue) throw new Error('Issue not found.');
-      const fix = getSuggestedAutoFix(issue);
-      issue.status = 'resolved';
-      issue.lifecycle = 'resolved';
-      issue.testingStatus = 'passed';
-      issue.autoSolved = true;
-      issue.resolvedBy = 'Auto-Solver (Verified)';
-      issue.resolvedAt = new Date().toISOString();
-      issue.assignee = 'Auto-Solver';
-      issue.resolutionNote = fix.summary;
-      issue.fixDiff = fix.diff;
-
-      // Recalculate site health score after solving
-      const site = bucket.sites.find((x) => x.id === issue.siteId);
-      if (site) {
-        const siteOpen = bucket.issues.filter((x) => x.siteId === site.id && x.status !== 'resolved');
-        const crit = siteOpen.filter((x) => x.severity === 'critical').length;
-        const warn = siteOpen.filter((x) => x.severity === 'warning').length;
-        site.healthScore = Math.max(58, Math.min(100, 99 - crit * 9 - warn * 4 - (siteOpen.length === 0 ? 0 : 1)));
-      }
-      writeJson(KEYS.DATA, db);
-      return enrichIssueDiagnostics(issue);
-    },
-
     async runAiDiagnosis(issueId) {
       const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return enrichIssueDiagnostics(await remoteRequest(`/issues/${issueId}/diagnose`, { method: 'POST' }));
+      }
       const { db, bucket } = getUserBucket(s.user.id);
       const idx = bucket.issues.findIndex((x) => x.id === issueId);
       if (idx === -1) throw new Error('Issue not found.');
@@ -1169,42 +1309,24 @@ export const api = {
 
     async approveAndTestFix(issueId) {
       const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return enrichIssueDiagnostics(await remoteRequest(`/issues/${issueId}/approve-verify`, { method: 'POST' }));
+      }
       const { db, bucket } = getUserBucket(s.user.id);
       const issue = bucket.issues.find((x) => x.id === issueId);
       if (!issue) throw new Error('Issue not found.');
-      const fix = getSuggestedAutoFix(issue);
-      issue.fixDiff = fix.diff;
-
-      if (issue.autoFixable === false) {
-        issue.lifecycle = 'failed';
-        issue.testingStatus = 'failed';
-        issue.lastTestError = 'Automatic remediation verification cannot complete without manual asset conversion / source access.';
-        writeJson(KEYS.DATA, db);
-        throw new Error(issue.lastTestError);
-      }
-
-      issue.status = 'resolved';
-      issue.lifecycle = 'resolved';
-      issue.testingStatus = 'passed';
-      issue.autoSolved = true;
-      issue.resolvedBy = `${s.user.name} (Verified Approval)`;
-      issue.resolvedAt = new Date().toISOString();
-      issue.resolutionNote = fix.summary;
-      issue.lastTestError = '';
-
-      const site = bucket.sites.find((x) => x.id === issue.siteId);
-      if (site) {
-        const siteOpen = bucket.issues.filter((x) => x.siteId === site.id && x.status !== 'resolved');
-        const crit = siteOpen.filter((x) => x.severity === 'critical').length;
-        const warn = siteOpen.filter((x) => x.severity === 'warning').length;
-        site.healthScore = Math.max(58, Math.min(100, 99 - crit * 9 - warn * 4 - (siteOpen.length === 0 ? 0 : 1)));
-      }
+      issue.lifecycle = 'failed';
+      issue.testingStatus = 'failed';
+      issue.lastTestError = 'Independent verification requires connecting the live Backend REST API and authorized site source directory (Local Preview cannot apply or verify live production patches).';
       writeJson(KEYS.DATA, db);
-      return enrichIssueDiagnostics(issue);
+      throw new Error(issue.lastTestError);
     },
 
     async rejectFix(issueId) {
       const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return enrichIssueDiagnostics(await remoteRequest(`/issues/${issueId}/reject`, { method: 'POST' }));
+      }
       const { db, bucket } = getUserBucket(s.user.id);
       const issue = bucket.issues.find((x) => x.id === issueId);
       if (!issue) throw new Error('Issue not found.');
@@ -1218,6 +1340,9 @@ export const api = {
 
     async rollbackFix(issueId) {
       const s = assertWritableSession();
+      if (getBackendConfig().mode === 'remote') {
+        return enrichIssueDiagnostics(await remoteRequest(`/issues/${issueId}/rollback`, { method: 'POST' }));
+      }
       const { db, bucket } = getUserBucket(s.user.id);
       const issue = bucket.issues.find((x) => x.id === issueId);
       if (!issue) throw new Error('Issue not found.');
@@ -1227,63 +1352,16 @@ export const api = {
       issue.autoSolved = false;
       issue.resolvedAt = null;
       issue.resolvedBy = null;
-      const site = bucket.sites.find((x) => x.id === issue.siteId);
-      if (site) {
-        const siteOpen = bucket.issues.filter((x) => x.siteId === site.id && x.status !== 'resolved');
-        const crit = siteOpen.filter((x) => x.severity === 'critical').length;
-        const warn = siteOpen.filter((x) => x.severity === 'warning').length;
-        site.healthScore = Math.max(58, Math.min(100, 99 - crit * 9 - warn * 4 - (siteOpen.length === 0 ? 0 : 1)));
-      }
       writeJson(KEYS.DATA, db);
       return enrichIssueDiagnostics(issue);
     },
 
     async createGitHubPr(issueId) {
       const s = assertWritableSession();
-      const { bucket } = getUserBucket(s.user.id);
-      const issue = bucket.issues.find((x) => x.id === issueId);
-      if (!issue) throw new Error('Issue not found.');
-      const gh = bucket.integrations.find((i) => i.provider === 'github');
-      if (!gh || !gh.verified) {
-        throw new Error('GitHub Pull Request blocked: verify & connect GitHub Issues with repository write access before creating pull requests.');
-      }
-      if (getBackendConfig().mode !== 'remote') {
-        throw new Error('GitHub Pull Request blocked: live OAuth write access and backend GitHub App credentials are required.');
-      }
-      return remoteRequest(`/issues/${issueId}/github-pr`, { method: 'POST', body: JSON.stringify({ repo: gh.config?.repo || '' }) });
-    },
-
-    async autoSolveAll() {
-      const s = assertWritableSession();
       if (getBackendConfig().mode === 'remote') {
-        return remoteRequest('/issues/auto-solve-all', { method: 'POST' });
+        return remoteRequest(`/issues/${issueId}/github-pr`, { method: 'POST' });
       }
-      const { db, bucket } = getUserBucket(s.user.id);
-      const nowIso = new Date().toISOString();
-      let solvedCount = 0;
-      for (const issue of bucket.issues) {
-        if (issue.status !== 'resolved' && issue.autoFixable !== false) {
-          const fix = getSuggestedAutoFix(issue);
-          issue.status = 'resolved';
-          issue.lifecycle = 'resolved';
-          issue.testingStatus = 'passed';
-          issue.autoSolved = true;
-          issue.resolvedBy = 'Auto-Solver (Verified)';
-          issue.resolvedAt = nowIso;
-          issue.assignee = 'Auto-Solver';
-          issue.resolutionNote = fix.summary;
-          issue.fixDiff = fix.diff;
-          solvedCount += 1;
-        }
-      }
-      for (const site of bucket.sites) {
-        const siteOpen = bucket.issues.filter((x) => x.siteId === site.id && x.status !== 'resolved');
-        if (typeof site.healthScore === 'number') {
-          site.healthScore = siteOpen.length === 0 ? 99 : Math.max(72, 99 - siteOpen.length * 4);
-        }
-      }
-      writeJson(KEYS.DATA, db);
-      return { solvedCount };
+      throw new Error('GitHub Pull Request blocked: live OAuth write access and backend GitHub App credentials are required.');
     },
 
     async remove(issueId) {
@@ -1393,7 +1471,7 @@ export const api = {
         event: 'integration.test',
         provider: providerId,
         timestamp: new Date().toISOString(),
-        text: `[SitePulse] Verification ping for ${providerId}`
+        text: `[DetectBug] Verification ping for ${providerId}`
       };
 
       const webhookUrl = integ.config && integ.config.webhookUrl;
@@ -1658,6 +1736,20 @@ export const api = {
       const nextUser = { ...s.user, plan, hasLicenseKey: true, isDemo: false };
       writeJson(KEYS.SESSION, { ...s, user: nextUser });
       return { user: nextUser, invoice };
+    }
+  },
+
+  quickPreview: {
+    async scan(url) {
+      assertWritableSession();
+      const cfg = getBackendConfig();
+      if (cfg.mode !== 'remote') {
+        throw new Error(`BACKEND_REQUIRED: Live Quick Preview requires the DetectBug monitoring backend API (${cfg.baseUrl}). Browser-only static hosting cannot execute server-side HTTP, TLS, link crawl, or headless JS/network scans.`);
+      }
+      return remoteRequest('/quick-preview/scan', {
+        method: 'POST',
+        body: JSON.stringify({ url })
+      });
     }
   }
 };

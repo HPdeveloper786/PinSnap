@@ -1,27 +1,29 @@
 :root {
-  /* Core 3-color system: Obsidian Black + Signal Yellow + Electric Cyan-Blue */
-  --bg: #09090b;
-  --surface: #14141b;
-  --surface-alt: #0d0d13;
-  --surface-subtle: #1c1c25;
-  --surface-elevated: #1b1b24;
-  --ink: #fafafa;
-  --ink-soft: #d4d4d8;
-  --muted: #a1a1aa;
-  --accent: #facc15;
-  --accent-bright: #fde047;
-  --accent-dark: #eab308;
-  --accent-ink: #09090b;
-  --accent-soft: rgba(250, 204, 21, 0.14);
-  --accent-border: rgba(250, 204, 21, 0.36);
-  --secondary: #38bdf8;
-  --secondary-soft: rgba(56, 189, 248, 0.14);
-  --secondary-border: rgba(56, 189, 248, 0.34);
-  --success: #34d399;
-  --success-soft: rgba(52, 211, 153, 0.14);
-  --success-border: rgba(52, 211, 153, 0.35);
-  --border: rgba(255, 255, 255, 0.13);
-  --border-strong: rgba(255, 255, 255, 0.24);
+  /* Unified Cross-Product Dark Navy Palette (PinSnap / AuditSnap / DetectBug) */
+  --bg: #080F1E;
+  --surface: #111D32;
+  --surface-alt: #0D1729;
+  --surface-subtle: #0D1729;
+  --surface-elevated: #16243D;
+  --ink: #F8FAFC;
+  --ink-soft: #CBD5E1;
+  --muted: #94A3B8;
+  --accent: #3B82F6;
+  --accent-bright: #22D3EE;
+  --accent-dark: #2563EB;
+  --accent-ink: #F8FAFC;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-border: rgba(59, 130, 246, 0.36);
+  --secondary: #22D3EE;
+  --secondary-soft: rgba(34, 211, 238, 0.14);
+  --secondary-border: rgba(34, 211, 238, 0.34);
+  --success: #22C55E;
+  --success-soft: rgba(34, 197, 94, 0.15);
+  --success-border: rgba(34, 197, 94, 0.35);
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --border: #243247;
+  --border-strong: #324460;
   --radius: 16px;
   --radius-lg: 22px;
   --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -1506,4 +1508,45 @@ pre {
   .mock-pin-btn:hover {
     transform: none;
   }
+}
+
+/* Unified Dark Navy Harmony Across PinSnap */
+html, body {
+  background: #080F1E !important;
+  color: #F8FAFC !important;
+}
+.section-alt, .footer, .mockup-bar, .hero-badge-row {
+  background: #0D1729 !important;
+  border-color: #243247 !important;
+}
+.card, .price-card, .faq-item, .mockup, .cta-band, .mock-card {
+  background: #111D32 !important;
+  border-color: #243247 !important;
+  color: #F8FAFC !important;
+}
+.btn-primary {
+  background: #3B82F6 !important;
+  color: #F8FAFC !important;
+  border-color: #3B82F6 !important;
+}
+.btn-primary:hover {
+  background: #2563EB !important;
+}
+.btn-outline, .btn-secondary {
+  background: #111D32 !important;
+  color: #F8FAFC !important;
+  border-color: #243247 !important;
+}
+.btn-outline:hover, .btn-secondary:hover {
+  border-color: #22D3EE !important;
+  color: #22D3EE !important;
+}
+.hl, .highlight, .pill-dot, .hero h1 span {
+  color: #22D3EE !important;
+}
+.hero h1 span.hl-gradient, .text-gradient {
+  background: linear-gradient(135deg, #3B82F6, #22D3EE) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
 }

@@ -254,45 +254,41 @@ export async function runLocalScanSimulation(site, onProgress, options = {}) {
   const createdAt = new Date().toISOString();
   const basePath = ['/', '/pricing', '/features', '/about', '/contact'][seed % 5];
 
-  const issues = picked.map((tpl, idx) => {
-    const verifiedAutoFix = Boolean(autoSolveEnabled && tpl.autoFixable);
-    return {
-      id: `iss_${Date.now()}_${idx}_${seed % 999}`,
-      siteId: site.id,
-      siteName: site.name,
-      siteUrl: site.url,
-      scanId,
-      pageUrl: site.url.replace(/\/$/, '') + (idx === 0 ? '/' : basePath),
-      category: tpl.category,
-      severity: tpl.severity,
-      title: tpl.title,
-      description: tpl.description,
-      selector: tpl.selector,
-      sourcePath: tpl.sourcePath,
-      recommendation: tpl.recommendation,
-      recommendedSolution: tpl.recommendation,
-      rootCause: tpl.rootCause,
-      businessImpact: tpl.businessImpact,
-      aiConfidence: tpl.aiConfidence,
-      assignee: verifiedAutoFix ? 'AI Auto-Fix' : tpl.assignee,
-      autoFixable: Boolean(tpl.autoFixable),
-      autoSolved: verifiedAutoFix,
-      resolvedBy: verifiedAutoFix ? 'AI Auto-Fix (Verified)' : null,
-      resolvedAt: verifiedAutoFix ? createdAt : null,
-      resolutionNote: verifiedAutoFix && tpl.autoFixPatch ? tpl.autoFixPatch.summary : '',
-      fixDiff: tpl.autoFixPatch ? tpl.autoFixPatch.diff : '',
-      status: verifiedAutoFix ? 'resolved' : 'open',
-      lifecycle: verifiedAutoFix ? 'resolved' : (tpl.autoFixable ? 'awaiting_approval' : 'diagnosed'),
-      testingStatus: verifiedAutoFix ? 'passed' : 'untested',
-      detectedAt: createdAt
-    };
-  });
+  const issues = picked.map((tpl, idx) => ({
+    id: `iss_${Date.now()}_${idx}_${seed % 999}`,
+    siteId: site.id,
+    siteName: site.name,
+    siteUrl: site.url,
+    scanId,
+    pageUrl: site.url.replace(/\/$/, '') + (idx === 0 ? '/' : basePath),
+    category: tpl.category,
+    severity: tpl.severity,
+    title: tpl.title,
+    description: tpl.description,
+    selector: tpl.selector,
+    sourcePath: tpl.sourcePath,
+    recommendation: tpl.recommendation,
+    recommendedSolution: tpl.recommendation,
+    rootCause: tpl.rootCause,
+    businessImpact: tpl.businessImpact,
+    aiConfidence: tpl.aiConfidence,
+    assignee: tpl.assignee,
+    autoFixable: Boolean(tpl.autoFixable),
+    autoSolved: false,
+    resolvedBy: null,
+    resolvedAt: null,
+    resolutionNote: tpl.autoFixPatch ? tpl.autoFixPatch.summary : '',
+    fixDiff: tpl.autoFixPatch ? tpl.autoFixPatch.diff : '',
+    status: 'open',
+    lifecycle: tpl.autoFixable ? 'awaiting_approval' : 'diagnosed',
+    testingStatus: 'untested',
+    detectedAt: createdAt
+  }));
 
-  const remainingOpen = issues.filter((i) => i.status !== 'resolved');
-  const criticalOpen = remainingOpen.filter((i) => i.severity === 'critical').length;
-  const warningOpen = remainingOpen.filter((i) => i.severity === 'warning').length;
-  const autoSolvedCount = issues.filter((i) => i.autoSolved).length;
-  const healthScore = Math.max(62, Math.min(100, 99 - criticalOpen * 9 - warningOpen * 4 - (remainingOpen.length === 0 ? 0 : 1)));
+  const criticalOpen = issues.filter((i) => i.severity === 'critical').length;
+  const warningOpen = issues.filter((i) => i.severity === 'warning').length;
+  const autoSolvedCount = 0;
+  const healthScore = Math.max(52, Math.min(100, 100 - criticalOpen * 15 - warningOpen * 6));
 
   const scan = {
     id: scanId,
@@ -301,7 +297,7 @@ export async function runLocalScanSimulation(site, onProgress, options = {}) {
     siteUrl: site.url,
     trigger,
     mode: site.mode || 'automatic',
-    status: remainingOpen.length === 0 ? 'passed' : 'issues_found',
+    status: issues.length === 0 ? 'passed' : 'issues_found',
     httpStatus: 200,
     sslValid: site.url.startsWith('https://'),
     pagesScanned,

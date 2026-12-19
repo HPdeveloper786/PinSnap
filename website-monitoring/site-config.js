@@ -1,24 +1,24 @@
 /**
- * Custom Domain & Hosting Runtime Configuration
- * Edit this file ONLY when deploying to your own custom domain / PHP hosting.
+ * DetectBug by BuildMesh — Domain & Hosting Runtime Configuration
+ * Edit ONLY when deploying to custom hosting or adding public Google OAuth Client ID.
  */
 window.MONITORING_CONFIG = {
-  // 'auto'   = uses Local Mode on GitHub Pages / 127.0.0.1:4173, and automatically switches
-  //            to your hosted PHP backend when /api/health responds 200 OK on custom hosting.
-  // 'remote' = force Remote PHP REST API mode for all visitors immediately.
+  brandName: 'DetectBug',
+  companyName: 'BuildMesh',
+  officialDomain: 'https://detectbug.dev',
+
+  // 'auto'   = uses Local Preview on static GitHub Pages, and automatically enables
+  //            full DetectBug backend monitoring when /api/health responds 200 OK.
+  // 'remote' = force Remote REST API mode immediately.
   // 'local'  = force browser-only demo mode.
   apiMode: 'auto',
 
-  // Your PHP backend API URL:
-  // - If uploaded to https://yourdomain.com/api  -> keep '/api'
-  // - If hosted on a separate API subdomain      -> 'https://api.yourdomain.com/api'
+  // Backend REST API base URL (Node server.js or php-backend/ at /api)
   apiBaseUrl: '/api',
 
-  // Optional parent suite website base URL (e.g. 'https://pinsnap.yourdomain.com').
-  // Leave '' for smart auto-detection.
+  // Optional external suite base URL for sibling PinSnap / AuditSnap pages
   mainSiteBase: '',
 
-  // Optional Google OAuth 2.0 Client ID for static / client-side Google Account Chooser
-  // (Not needed if Google Client ID/Secret are already configured in php-backend/config.php)
+  // Optional Google OAuth 2.0 Client ID
   googleClientId: ''
 };

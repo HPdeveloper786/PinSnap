@@ -82,17 +82,26 @@ export function renderAnalyticsCharts(sites, scans, state, icons) {
   const activeIdx = Math.min(Math.max(0, state.selectedTrendIdx ?? checks.length - 1), Math.max(0, checks.length - 1));
   const selected = checks[activeIdx] || null;
 
-  const avgHealth = checks.length
-    ? Math.round(checks.reduce((acc, s) => acc + (s.healthScore || 0), 0) / checks.length)
-    : null;
-  const avgMs = checks.length
-    ? Math.round(checks.reduce((acc, s) => acc + (s.responseMs || 0), 0) / checks.length)
-    : null;
-  const avgUptime = sites.length
-    ? (sites.reduce((acc, s) => acc + (typeof s.uptime === 'number' ? s.uptime : 100), 0) / sites.length).toFixed(2)
-    : null;
+  const scannedSites = sites.filter((s) => s.lastScanAt !== null && typeof s.uptime === 'number');
+  const m = state.metrics && siteIdFilter === 'all' ? state.metrics : null;
 
-  // Build SVG polyline for health & latency chart
+  const avgHealth = m && typeof m.averageHealth === 'number'
+    ? m.averageHealth
+    : (checks.length
+        ? Math.round(checks.reduce((acc, s) => acc + (typeof s.healthScore === 'number' ? s.healthScore : 0), 0) / checks.length)
+        : null);
+  const avgMs = m && typeof m.averageLatency === 'number'
+    ? m.averageLatency
+    : (checks.length
+        ? Math.round(checks.reduce((acc, s) => acc + (typeof s.responseMs === 'number' ? s.responseMs : 0), 0) / checks.length)
+        : null);
+  const avgUptime = m && typeof m.fleetUptime === 'number'
+    ? Number(m.fleetUptime).toFixed(2)
+    : (scannedSites.length
+        ? (scannedSites.reduce((acc, s) => acc + Number(s.uptime), 0) / scannedSites.length).toFixed(2)
+        : null);
+
+  // Build SVG polyline for health & latency chart from actual recorded checks
   const W = 520;
   const H = 156;
   const padX = 28;
@@ -108,13 +117,13 @@ export function renderAnalyticsCharts(sites, scans, state, icons) {
   };
 
   const healthPts = checks.map((c, i) => ({
-    ...buildPoint(c.healthScore || 80, 50, 100, i, checks.length),
+    ...buildPoint(typeof c.healthScore === 'number' ? c.healthScore : 0, 50, 100, i, checks.length),
     c
   }));
 
-  const maxMs = Math.max(400, ...checks.map((c) => c.responseMs || 0));
+  const maxMs = Math.max(400, ...checks.map((c) => (typeof c.responseMs === 'number' ? c.responseMs : 0)));
   const msPts = checks.map((c, i) => ({
-    ...buildPoint(c.responseMs || 180, 0, maxMs, i, checks.length),
+    ...buildPoint(typeof c.responseMs === 'number' ? c.responseMs : 0, 0, maxMs, i, checks.length),
     c
   }));
 
