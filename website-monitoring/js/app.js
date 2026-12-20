@@ -221,6 +221,16 @@ function parseRoute() {
     return { route, params: new URLSearchParams(query.replace(/^\?/, '')) };
   }
 
+  const searchParams = new URLSearchParams(window.location.search || '');
+  const queryRoute = searchParams.get('route');
+  if (queryRoute) {
+    searchParams.delete('route');
+    const qs = searchParams.toString();
+    const { route, query } = normalizeRouteTarget(`${queryRoute}${qs ? `?${qs}` : ''}`);
+    history.replaceState(null, '', wmUrl(`${route}${query}`));
+    return { route, params: new URLSearchParams(query.replace(/^\?/, '')) };
+  }
+
   let relPath = window.location.pathname || '/';
   if (APP_BASE && relPath.startsWith(APP_BASE)) {
     relPath = relPath.slice(APP_BASE.length) || '/';

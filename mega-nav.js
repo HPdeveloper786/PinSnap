@@ -334,4 +334,20 @@
       });
     });
   }
+
+  // GitHub Pages static fallback: route website-monitoring subpaths cleanly without 404
+  if (window.location.hostname.endsWith('.github.io')) {
+    document.addEventListener('click', (ev) => {
+      const a = ev.target.closest('a[href]');
+      if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      const raw = a.getAttribute('href') || '';
+      const m = raw.match(/^(?:\.\/|\/)?website-monitoring\/(login|signup|dashboard|sites|issues|autofix|scans|integrations|settings|verify-email|forgot-password|reset-password|pricing)(?:\?(.*))?$/);
+      if (m) {
+        ev.preventDefault();
+        const dirUrl = new URL('website-monitoring/', window.location.href).href;
+        const extra = m[2] ? `&${m[2]}` : '';
+        window.location.href = `${dirUrl}?route=${encodeURIComponent('/' + m[1])}${extra}`;
+      }
+    });
+  }
 })();
