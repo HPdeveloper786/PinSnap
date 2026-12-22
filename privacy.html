@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy — PinSnap &amp; AuditSnap</title>
-  <meta name="description" content="Local-first privacy policy for PinSnap and AuditSnap Chrome extensions, detailing activeTab permissions, local storage, and Lemon Squeezy license verification." />
+  <title>Privacy Policy — PinSnap, AuditSnap &amp; DetectBug</title>
+  <meta name="description" content="Privacy policy covering the PinSnap and AuditSnap Chrome extensions and the DetectBug Website Monitoring SaaS platform by BuildMesh." />
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="mega-nav.css" />
 </head>
 <body>
   <header class="site-nav" id="site-nav">
     <div class="site-nav-inner">
-      <a class="site-brand" href="./">
+      <a class="site-brand" href="./" aria-label="DetectBug">
         <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#0D1729"/><rect x="0.75" y="0.75" width="38.5" height="38.5" rx="9.25" stroke="#243247" stroke-width="1.5"/><path d="M20 8L30.5 14V26L20 32L9.5 26V14L20 8Z" stroke="#3B82F6" stroke-width="1.6" stroke-linejoin="round" opacity="0.65"/><path d="M9.5 14L20 20L30.5 14M20 20V32" stroke="#22D3EE" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/><circle cx="20" cy="20" r="4.2" fill="#3B82F6" stroke="#F8FAFC" stroke-width="1.4"/><path d="M14.5 17.5L16.5 18.8M25.5 17.5L23.5 18.8M14 22.5L16.4 21.4M26 22.5L23.6 21.4" stroke="#22D3EE" stroke-width="1.5" stroke-linecap="round"/><circle cx="20" cy="8" r="2.2" fill="#22D3EE"/><circle cx="30.5" cy="14" r="2.2" fill="#3B82F6"/><circle cx="30.5" cy="26" r="2.2" fill="#22D3EE"/><circle cx="20" cy="32" r="2.2" fill="#3B82F6"/><circle cx="9.5" cy="26" r="2.2" fill="#22D3EE"/><circle cx="9.5" cy="14" r="2.2" fill="#3B82F6"/></svg>
-        <span>Detect<span style="color:#22D3EE">Bug</span></span>
+        <span aria-hidden="true">Detect<span style="color:#22D3EE">Bug</span></span>
       </a>
       <button type="button" class="site-nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false">
         <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
@@ -67,42 +67,52 @@
   <main class="container">
     <article class="legal-doc">
       <h1>Privacy Policy</h1>
-      <p class="updated">Last updated: December 2, 2026</p>
+      <p class="updated">Last updated: December 19, 2026</p>
 
-      <p>PinSnap is designed with a local-first privacy model. We collect the absolute minimum information required to operate the extension and verify paid licenses.</p>
+      <p>This Privacy Policy explains how information is handled across our three independent products: the <strong>PinSnap</strong> Chrome extension, the <strong>AuditSnap</strong> Chrome extension, and the <strong>DetectBug</strong> Website Monitoring SaaS platform (operated by <strong>BuildMesh</strong> at <code>detectbug.dev</code>).</p>
 
-      <h2>1. Data Stored Locally in Your Browser</h2>
-      <p>When you place pins on a webpage, your notes, element selectors, viewport metadata, captured runtime errors, and annotated screenshots are stored locally on your device using <code>chrome.storage.local</code>. PinSnap does not automatically upload your browsing history, screenshots, or page contents to external servers.</p>
-
-      <h2>2. Permissions Used</h2>
+      <h2>1. PinSnap Chrome Extension (Local-First)</h2>
       <ul>
-        <li><strong>activeTab &amp; scripting:</strong> Only activates on the current tab after you explicitly click the PinSnap extension action. PinSnap does not run silently in the background across websites you visit.</li>
-        <li><strong>storage:</strong> Saves your local pins and license state inside your browser.</li>
-        <li><strong>api.lemonsqueezy.com:</strong> Used solely to activate, validate, or deactivate a Pro license key when you enter one.</li>
+        <li><strong>Local Browser Storage:</strong> Visual pins, notes, CSS selectors, viewport metadata, captured runtime errors, and annotated screenshots are stored locally on your device via <code>chrome.storage.local</code> until you export or share them.</li>
+        <li><strong>On-Click Permissions Only:</strong> PinSnap uses <code>activeTab</code> and <code>scripting</code> only when you explicitly invoke the extension on a tab—never in the background across your browsing history.</li>
+        <li><strong>Optional Share Links:</strong> Shared review data is transmitted only when you explicitly generate a Live Share Link or trigger a configured webhook.</li>
       </ul>
 
-      <h2>3. Payments &amp; License Verification</h2>
-      <p>Purchases and billing are processed by our Merchant of Record, <strong>Lemon Squeezy</strong>. When you activate a Pro license key in PinSnap, the extension sends only your license key and a browser instance label to <code>https://api.lemonsqueezy.com</code> to confirm license validity.</p>
+      <h2>2. AuditSnap Chrome Extension (On-Demand Audits)</h2>
+      <ul>
+        <li><strong>On-Click Page Inspection:</strong> AuditSnap inspects the active tab only when you trigger a 1-click website audit using <code>activeTab</code> and <code>scripting</code>, reading SEO tags, headings, performance metrics, alt text, and trust signals.</li>
+        <li><strong>Local Reports &amp; Optional Exports:</strong> Audit history and agency branding preferences remain local in your browser unless you explicitly export or generate a Live Share Report.</li>
+      </ul>
 
-      <h2>4. Third-Party Sharing &amp; Tracking</h2>
-      <p>PinSnap does not sell, rent, or share user browsing data with advertisers or third-party analytics trackers.</p>
+      <h2>3. DetectBug Website Monitoring SaaS (by BuildMesh)</h2>
+      <ul>
+        <li><strong>Account &amp; Authentication Data:</strong> When you create a DetectBug account, we store your name, email address, verification status, salted/hashed password (or verified Google/GitHub OAuth email and handle), and chosen subscription tier.</li>
+        <li><strong>Website Monitoring &amp; Diagnostics Data:</strong> We process target website URLs you submit, domain ownership verification tokens, HTTP/TLS response status, latency, crawl findings, AI root-cause diagnostics, and approval/remediation audit trails. Auto-Fix changes are applied only when source access is provided and explicitly approved.</li>
+        <li><strong>Encrypted Integration Secrets:</strong> Webhook URLs and third-party integration settings (Slack, Custom Webhooks, GitHub Issues, Linear, Notion, Trello, Jira, ClickUp, Asana) are stored encrypted on our backend and used solely to deliver alerts you configure.</li>
+      </ul>
 
-      <h2>5. Deleting Your Data</h2>
-      <p>You can delete individual pins or clear all pins on any page inside the PinSnap popup at any time, or uninstall the extension to remove all locally stored data.</p>
+      <h2>4. Payments &amp; Separate License Verification</h2>
+      <p>Checkout, tax handling, and subscription management for PinSnap Pro, AuditSnap Pro, the Extensions Agency Bundle, and DetectBug SaaS plans are processed separately by our Merchant of Record, <strong>Lemon Squeezy</strong>. When activating a license key inside PinSnap or AuditSnap, only the license key and an instance label are sent to <code>https://api.lemonsqueezy.com</code> for verification.</p>
 
-      <h2>6. Contact</h2>
-      <p>If you have questions about this Privacy Policy, contact us at <a href="mailto:info.hpdeveloper@gmail.com">info.hpdeveloper@gmail.com</a>.</p>
+      <h2>5. Third-Party Sharing &amp; Tracking</h2>
+      <p>We do not sell, rent, or share user browsing data, client audit reports, or website monitoring telemetry with advertisers or third-party data brokers.</p>
+
+      <h2>6. Deleting Your Data</h2>
+      <p>You can delete pins or audit reports locally inside each extension (or uninstall the extension) at any time. For DetectBug SaaS accounts, you can remove monitored websites, disconnect integrations, or request account deletion by emailing <a href="mailto:info.hpdeveloper@gmail.com">info.hpdeveloper@gmail.com</a>.</p>
+
+      <h2>7. Contact</h2>
+      <p>Privacy questions for PinSnap, AuditSnap, or DetectBug: <a href="mailto:info.hpdeveloper@gmail.com">info.hpdeveloper@gmail.com</a>.</p>
     </article>
   </main>
 
   <footer class="footer">
     <div class="container footer-inner">
-      <div>© 2026 PinSnap</div>
+      <div>&copy; 2026 PinSnap, AuditSnap &amp; DetectBug (BuildMesh). All rights reserved.</div>
       <div class="footer-links">
         <a href="./">Home</a>
         <a href="pinsnap.html">PinSnap</a>
         <a href="auditsnap.html">AuditSnap</a>
-        <a href="monitoring.html">Monitoring</a>
+        <a href="website-monitoring">Website Monitoring</a>
         <a href="blog.html">Blog</a>
         <a href="terms.html">Terms &amp; Refunds</a>
       </div>

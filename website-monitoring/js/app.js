@@ -359,9 +359,9 @@ function renderMegaPanelMarkup() {
 
 function renderBrandLockup(href = wmUrl('/'), idAttr = '') {
   return `
-    <a class="site-brand" href="${href}" ${idAttr}>
+    <a class="site-brand" href="${href}" aria-label="DetectBug" ${idAttr}>
       ${icons.detectbugMark}
-      <span class="brand-lockup-text">
+      <span class="brand-lockup-text" aria-hidden="true">
         <span class="brand-wordmark">Detect<span class="brand-wordmark-accent">Bug</span></span>
         <span class="brand-byline">by BuildMesh</span>
       </span>
@@ -424,14 +424,16 @@ function renderFooter() {
   return `
     <footer class="site-footer">
       <div class="container footer-grid">
-        <div class="brand-logo" style="font-size:14px;">
+        <div class="brand-logo" style="font-size:13.5px;">
           ${icons.detectbugMark}
-          <span>DetectBug by BuildMesh &middot; <span class="mono-text">detectbug.dev</span></span>
+          <span>&copy; 2026 PinSnap, AuditSnap &amp; DetectBug (BuildMesh) &middot; <span class="mono-text">detectbug.dev</span></span>
         </div>
         <div class="footer-links">
           <a href="${HOME_PAGE}">Suite Home</a>
           <a href="${PINSNAP_PAGE}">PinSnap</a>
           <a href="${AUDITSNAP_PAGE}">AuditSnap</a>
+          <a href="${MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/privacy.html` : (SITE_MOUNT_ROOT ? `${SITE_MOUNT_ROOT}/privacy.html` : '/privacy.html')}">Privacy</a>
+          <a href="${MAIN_SITE_BASE ? `${MAIN_SITE_BASE}/terms.html` : (SITE_MOUNT_ROOT ? `${SITE_MOUNT_ROOT}/terms.html` : '/terms.html')}">Terms</a>
           <a href="${wmUrl('/login')}">Log in</a>
           <a href="${wmUrl('/signup')}">Sign up</a>
         </div>
@@ -789,22 +791,37 @@ function renderModal() {
   if (state.modal.type === 'verify-site') {
     const site = state.sites.find((s) => s.id === state.modal.siteId);
     if (!site) return '';
+    const vToken = site.verificationToken || '';
+    let hostLabel = '';
+    try { hostLabel = new URL(site.url).hostname.replace(/^www\./i, ''); } catch {}
+    const fileUrl = hostLabel ? `https://${hostLabel}/.well-known/detectbug-verification.txt` : `${site.url.replace(/\/$/, '')}/.well-known/detectbug-verification.txt`;
     return `
       <div class="modal-backdrop" id="modal-backdrop">
-        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="verify-site-title">
+        <div class="modal-card wide" role="dialog" aria-modal="true" aria-labelledby="verify-site-title">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
             <h2 id="verify-site-title" style="margin:0;font-size:18px;font-weight:800;">Verify Website Ownership</h2>
             <button type="button" class="btn btn-ghost btn-sm" data-close-modal aria-label="Close modal">${icons.close}</button>
           </div>
-          <p class="muted-text" style="margin:0 0 12px;font-size:13.5px;">Add this meta tag inside <code>&lt;head&gt;</code> on <strong>${esc(site.url)}</strong> (or TXT DNS record) before enabling automated scans:</p>
-          <div class="code-diff-box" style="margin-bottom:14px;">
-            <div class="diff-lines">
-              <div class="diff-line add">&lt;meta name="detectbug-verification" content="${esc(site.verificationToken || 'db-verify-token')}" /&gt;</div>
+          ${site.verified ? `<div class="notice-banner info" style="margin-bottom:12px;">Domain ownership is already verified for <strong>${esc(site.url)}</strong>.</div>` : ''}
+          ${state.modal.error ? `<div class="error-banner" style="margin-bottom:12px;word-break:break-word;">${esc(state.modal.error)}</div>` : ''}
+          <p class="muted-text" style="margin:0 0 12px;font-size:13.5px;">Complete <strong>any one</strong> of the 3 verification methods below for <strong>${esc(site.url)}</strong> using your unique token <code>${esc(vToken)}</code>:</p>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+            <div class="code-diff-box">
+              <div class="diff-header"><span>1. HTML &lt;meta&gt; Tag inside homepage &lt;head&gt;</span></div>
+              <div class="diff-lines"><div class="diff-line add">&lt;meta name="detectbug-verification" content="${esc(vToken)}" /&gt;</div></div>
+            </div>
+            <div class="code-diff-box">
+              <div class="diff-header"><span>2. Verification File at ${esc(fileUrl)}</span></div>
+              <div class="diff-lines"><div class="diff-line add">${esc(vToken)}</div></div>
+            </div>
+            <div class="code-diff-box">
+              <div class="diff-header"><span>3. DNS TXT Record on ${esc(hostLabel || 'root domain')} (or _detectbug-verification.${esc(hostLabel || 'domain')})</span></div>
+              <div class="diff-lines"><div class="diff-line add">${esc(vToken)}</div></div>
             </div>
           </div>
           <div style="display:flex;justify-content:flex-end;gap:8px;">
             <button type="button" class="btn btn-secondary btn-sm" data-close-modal>Cancel</button>
-            <button type="button" class="btn btn-primary btn-sm" id="confirm-site-verify-btn" data-id="${esc(site.id)}">Confirm Verification →</button>
+            <button type="button" class="btn btn-primary btn-sm" id="confirm-site-verify-btn" data-id="${esc(site.id)}" ${site.verified ? 'disabled' : ''}>Confirm Verification →</button>
           </div>
         </div>
       </div>
@@ -882,6 +899,30 @@ function renderModal() {
             </div>
           </div>
 
+          <div style="margin-bottom:14px;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <strong style="font-size:13px;">External Issue Synchronization</strong>
+              <span class="muted-text" style="font-size:11.5px;">Authorized push only · prevents duplicates</span>
+            </div>
+            ${Array.isArray(iss.syncedLinks) && iss.syncedLinks.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${iss.syncedLinks.map((lk) => lk.externalUrl ? `<a class="tag-badge tag-success" href="${esc(lk.externalUrl)}" target="_blank" rel="noreferrer">${esc(lk.provider)}: ${esc(lk.externalId || 'Synced')} ↗</a>` : `<span class="tag-badge tag-success">${esc(lk.provider)}: ${esc(lk.externalId || 'Synced')}</span>`).join('')}</div>` : `<div class="muted-text" style="font-size:12px;margin-bottom:8px;">Not synced to any external issue tracker yet.</div>`}
+            ${(() => {
+              const verifiedIntegrations = (state.integrations || []).filter((i) => i.verified);
+              if (!verifiedIntegrations.length) {
+                return `<div class="muted-text" style="font-size:12px;">Verify an integration in <a href="${wmUrl('/integrations')}">Integrations Hub</a> to push issues.</div>`;
+              }
+              return `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <select id="modal-sync-provider" class="form-select" style="flex:1 1 200px;min-height:36px;">
+                  ${verifiedIntegrations.map((vi) => {
+                    const pDef = INTEGRATION_PROVIDERS.find((x) => x.id === vi.provider);
+                    const already = (iss.syncedLinks || []).some((lk) => lk.provider === vi.provider && lk.status === 'synced');
+                    return `<option value="${esc(vi.provider)}">${esc(pDef?.name || vi.provider)}${already ? ' (Already synced)' : ''}</option>`;
+                  }).join('')}
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" id="modal-sync-issue-btn" data-id="${esc(iss.id)}">Push Issue →</button>
+              </div>`;
+            })()}
+          </div>
+
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-danger btn-sm" id="modal-delete-issue" data-id="${esc(iss.id)}">Delete</button>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -919,14 +960,31 @@ function renderModal() {
 
           <form id="integ-config-form" data-provider="${esc(prov.id)}" style="display:flex;flex-direction:column;gap:13px;">
             ${prov.fields
-              .map(
-                (f) => `
+              .map((f) => {
+                const isSensitive = Boolean(f.sensitive);
+                const maskedVal = String(existing?.config?.[f.key] || '');
+                const hasSavedSecret = isSensitive && Boolean(existing?.configuredFields?.[f.key] || maskedVal);
+                const inputType = isSensitive ? 'password' : (f.type === 'email' ? 'email' : 'text');
+                const inputVal = isSensitive ? '' : maskedVal;
+                const ph = hasSavedSecret ? 'Leave blank to keep existing credential' : f.placeholder;
+                return `
               <div class="form-group">
-                <label class="form-label" for="integ-field-${esc(f.key)}">${esc(f.label)}</label>
-                <input id="integ-field-${esc(f.key)}" name="${esc(f.key)}" type="text" class="form-input" placeholder="${esc(f.placeholder)}" value="${esc(existing?.config?.[f.key] || '')}" />
+                <label class="form-label" for="integ-field-${esc(f.key)}">${esc(f.label)}${f.required ? ' *' : ''}</label>
+                <input id="integ-field-${esc(f.key)}" name="${esc(f.key)}" type="${inputType}" class="form-input" autocomplete="off" placeholder="${esc(ph)}" value="${esc(inputVal)}" />
+                ${
+                  hasSavedSecret
+                    ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:11.5px;">
+                        <span class="muted-text">Saved securely (${esc(maskedVal)}) — leave blank to keep existing credential.</span>
+                        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:var(--danger);">
+                          <input type="checkbox" data-clear-field="${esc(f.key)}" />
+                          <span>Remove</span>
+                        </label>
+                      </div>`
+                    : ''
+                }
               </div>
-            `
-              )
+            `;
+              })
               .join('')}
 
             <label style="display:flex;align-items:center;gap:8px;font-size:13px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--border);">
@@ -1338,6 +1396,7 @@ document.addEventListener('click', async (e) => {
     const cfg = getBackendConfig();
     const cleanReturn = `${window.location.origin}${wmUrl('/')}`;
     const googleClientId = String(window.MONITORING_CONFIG?.googleClientId || '').trim();
+    const isLoopback = window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost';
 
     if (cfg.mode === 'remote') {
       const status = await api.auth.getOAuthProvidersStatus();
@@ -1345,6 +1404,24 @@ document.addEventListener('click', async (e) => {
         sessionStorage.setItem('sitepulse_oauth_ctx_v1', JSON.stringify({ mode }));
         window.location.href = `${cfg.baseUrl.replace(/\/+$/, '')}/auth/oauth/${provider}?returnTo=${encodeURIComponent(cleanReturn)}`;
         return;
+      }
+    }
+
+    if (isLoopback && window.location.port !== '8080' && cfg.baseUrl !== 'http://127.0.0.1:8080/api') {
+      try {
+        const phpBase = 'http://127.0.0.1:8080/api';
+        const phpRes = await fetch(`${phpBase}/auth/oauth/providers`);
+        if (phpRes.ok) {
+          const phpStatus = await phpRes.json().catch(() => null);
+          if (phpStatus?.[provider]?.configured) {
+            saveBackendConfig({ mode: 'remote', baseUrl: phpBase, engine: 'php-sqlite', override: true });
+            sessionStorage.setItem('sitepulse_oauth_ctx_v1', JSON.stringify({ mode }));
+            window.location.href = `${phpBase}/auth/oauth/${provider}?returnTo=${encodeURIComponent(cleanReturn)}`;
+            return;
+          }
+        }
+      } catch {
+        // Local PHP backend on :8080 is not running
       }
     }
 
@@ -1443,7 +1520,13 @@ document.addEventListener('click', async (e) => {
       state.modal = null;
       showToast('Website ownership verified');
       render();
-    } catch (err) { handleActionError(err); }
+    } catch (err) {
+      if (state.modal && state.modal.type === 'verify-site') {
+        state.modal.error = err?.message || 'Verification failed.';
+        render();
+      }
+      handleActionError(err);
+    }
     return;
   }
 
@@ -1612,6 +1695,28 @@ document.addEventListener('click', async (e) => {
       await api.issues.createGitHubPr(e.target.closest('[data-autofix-pr]').getAttribute('data-autofix-pr'));
       showToast('GitHub pull request created');
     } catch (err) { handleActionError(err); }
+    return;
+  }
+
+  if (e.target.closest('#modal-sync-issue-btn')) {
+    const btn = e.target.closest('#modal-sync-issue-btn');
+    const id = btn.getAttribute('data-id');
+    const provider = document.getElementById('modal-sync-provider')?.value;
+    if (!id || !provider) return;
+    btn.disabled = true;
+    try {
+      const res = await api.integrations.syncIssue(id, provider);
+      await refreshWorkspaceData();
+      const extLabel = res?.link?.externalId ? ` (${res.link.externalId})` : '';
+      showToast(`Issue synced to ${provider}${extLabel}`);
+      render();
+    } catch (err) {
+      await refreshWorkspaceData().catch(() => {});
+      render();
+      handleActionError(err);
+    } finally {
+      btn.disabled = false;
+    }
     return;
   }
 
@@ -1857,9 +1962,13 @@ document.addEventListener('submit', async (e) => {
     e.preventDefault();
     const pid = e.target.getAttribute('data-provider');
     const cfg = {};
+    const clearFields = [];
     e.target.querySelectorAll('input[name]').forEach((inp) => { cfg[inp.name] = inp.value; });
+    e.target.querySelectorAll('input[data-clear-field]:checked').forEach((chk) => {
+      clearFields.push(chk.getAttribute('data-clear-field'));
+    });
     try {
-      await api.integrations.save(pid, { config: cfg, autoSync: document.getElementById('integ-autosync').checked });
+      await api.integrations.save(pid, { config: cfg, clearFields, autoSync: document.getElementById('integ-autosync').checked });
       await refreshWorkspaceData();
       state.modal = null;
       showToast(`Configuration saved for ${pid}. Click "Test Connection" to verify.`);

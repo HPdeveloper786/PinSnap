@@ -427,58 +427,35 @@ Hi team \u2014 I spotted missing meta descriptions, 4 unlabelled images &amp; 2 
       });
     });
 
-    const isStaticHost = () => window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:';
-    const runLiveScan = async (targetUrl) => {
+    const runSimulatedDemoScan = (targetUrl) => {
       if (!targetUrl) return;
-      if (isStaticHost()) {
-        if (monitorToast) {
-          monitorToast.textContent = `Interactive preview active for ${targetUrl}. Launch Website Monitoring workspace to configure backend scans.`;
-        }
-        return;
-      }
+      activeScanId = '';
       if (scanBtn) {
         scanBtn.disabled = true;
-        scanBtn.textContent = 'Scanning...';
+        scanBtn.textContent = 'Running Demo...';
       }
       if (monitorToast) {
-        monitorToast.textContent = `Crawling up to 10 free pages on ${targetUrl}...`;
+        monitorToast.textContent = `Simulated sample preview for ${targetUrl} (Demo Data). Sign up at DetectBug Website Monitoring to run real authenticated scans.`;
       }
-      try {
-        const res = await fetch('/api/monitor/scan', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: targetUrl, schedule: activeSchedule, maxPages: 10 })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || 'Scan failed');
-        renderLiveScanResult(data);
-        if (monitorToast) {
-          monitorToast.textContent = `Live scan complete: checked ${data.pagesScannedCount}/10 pages and found ${data.issues.length} actionable issues.`;
-        }
-      } catch (err) {
-        if (monitorToast) {
-          monitorToast.textContent = `Scanner unavailable on static host (${err?.message || 'run local server on port 4174'}). Showing built-in sample issues.`;
-        }
-      } finally {
-        if (scanBtn) {
-          scanBtn.disabled = false;
-          scanBtn.textContent = 'Run 10-Page Scan';
-        }
+      syncMonitorView();
+      if (scanBtn) {
+        scanBtn.disabled = false;
+        scanBtn.textContent = 'Run 10-Page Scan';
       }
     };
 
     if (scanForm && urlInput) {
       scanForm.addEventListener('submit', (event) => {
         event.preventDefault();
-        runLiveScan(urlInput.value.trim());
+        runSimulatedDemoScan(urlInput.value.trim());
       });
     }
 
     if (demoBtn && urlInput) {
       demoBtn.addEventListener('click', () => {
-        const demoUrl = `${window.location.origin}/sample-client-site.html`;
+        const demoUrl = new URL('./', window.location.href).href;
         urlInput.value = demoUrl;
-        runLiveScan(demoUrl);
+        runSimulatedDemoScan(demoUrl);
       });
     }
 

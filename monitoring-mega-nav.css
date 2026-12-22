@@ -898,6 +898,7 @@
 }
 .site-theme-btn.site-theme-mobile { width: 44px; height: 44px; min-width: 44px; }
 .site-theme-btn:hover { background: #16243D; border-color: #3B82F6; color: #F8FAFC; }
+.visual-card:not(.dark) { background: #111D32; border-color: #243247; color: #F8FAFC; }
 
 /* Day Mode (html[data-theme="light"]) for Monitoring Marketing Page */
 html[data-theme="light"],
@@ -907,20 +908,49 @@ html[data-theme="light"] .section {
   background: #F8FAFC !important;
   color: #080F1E !important;
 }
+html[data-theme="light"] .section-white {
+  background: #FFFFFF !important;
+  border-color: #D5E0EE !important;
+  color: #080F1E !important;
+}
 html[data-theme="light"] .site-nav { background: rgba(255,255,255,0.95) !important; border-bottom-color: #D5E0EE !important; }
-html[data-theme="light"] .site-brand, html[data-theme="light"] h1, html[data-theme="light"] h2, html[data-theme="light"] h3, html[data-theme="light"] strong { color: #080F1E !important; }
+html[data-theme="light"] .site-brand, html[data-theme="light"] h1, html[data-theme="light"] h2, html[data-theme="light"] h3, html[data-theme="light"] strong, html[data-theme="light"] .tier-price { color: #080F1E !important; }
+html[data-theme="light"] .tier-card.bundle .tier-price { color: #2563EB !important; }
 html[data-theme="light"] .site-nav-link, html[data-theme="light"] .site-nav-trigger { color: #334155 !important; }
 html[data-theme="light"] .site-nav-link.is-current, html[data-theme="light"] .site-nav-trigger.is-current { background: rgba(59,130,246,0.12) !important; color: #2563EB !important; }
 html[data-theme="light"] .site-nav-toggle { background: #FFFFFF !important; border-color: #CBD5E1 !important; color: #080F1E !important; }
 html[data-theme="light"] .site-theme-btn { background: #FFFFFF !important; border-color: #CBD5E1 !important; color: #D97706 !important; }
 html[data-theme="light"] .mega-panel, html[data-theme="light"] .mega-col-products,
 html[data-theme="light"] .mon-shell, html[data-theme="light"] .mon-panel, html[data-theme="light"] .mon-flagged-block,
-html[data-theme="light"] .card, html[data-theme="light"] .price-card, html[data-theme="light"] .faq-item, html[data-theme="light"] .cta-band, html[data-theme="light"] .mon-kpi-card {
+html[data-theme="light"] .card, html[data-theme="light"] .price-card, html[data-theme="light"] .tier-card, html[data-theme="light"] .faq-item, html[data-theme="light"] .cta-band, html[data-theme="light"] .mon-kpi-card, html[data-theme="light"] .split-media, html[data-theme="light"] .visual-card {
   background: #FFFFFF !important; border-color: #D5E0EE !important; color: #080F1E !important;
 }
+html[data-theme="light"] .tier-card.bundle {
+  background: #FFFFFF !important;
+  border: 2px solid #3B82F6 !important;
+  color: #080F1E !important;
+  box-shadow: 0 20px 44px rgba(59, 130, 246, 0.14) !important;
+}
+html[data-theme="light"] .section-sub, html[data-theme="light"] .split-copy p, html[data-theme="light"] .faq-item p, html[data-theme="light"] .tier-sub, html[data-theme="light"] .tier-meta {
+  color: #475569 !important;
+}
+html[data-theme="light"] .tier-list li, html[data-theme="light"] .check-list li {
+  color: #334155 !important;
+}
+html[data-theme="light"] .section-eyebrow, html[data-theme="light"] .kicker, html[data-theme="light"] .kicker.yellow, html[data-theme="light"] .kicker.emerald {
+  background: rgba(59, 130, 246, 0.1) !important;
+  color: #2563EB !important;
+  border: 1px solid rgba(59, 130, 246, 0.28) !important;
+}
 html[data-theme="light"] .section-alt, html[data-theme="light"] .footer, html[data-theme="light"] .mega-col-integrations,
-html[data-theme="light"] .mon-table th, html[data-theme="light"] .mon-toolbar, html[data-theme="light"] .mon-pages-strip, html[data-theme="light"] .mon-browser-head {
+html[data-theme="light"] .mon-table th, html[data-theme="light"] .mon-toolbar, html[data-theme="light"] .mon-pages-strip, html[data-theme="light"] .mon-browser-head, html[data-theme="light"] .tour-chrome {
   background: #EFF4FA !important; border-color: #D5E0EE !important; color: #475569 !important;
+}
+html[data-theme="light"] .tour-chrome-url {
+  background: #FFFFFF !important; border-color: #CBD5E1 !important; color: #1E293B !important; font-weight: 600;
+}
+html[data-theme="light"] .tour-chrome-badge {
+  background: #ECFDF5 !important; border-color: #6EE7B7 !important; color: #047857 !important;
 }
 html[data-theme="light"] .btn-outline-dark, html[data-theme="light"] .btn-outline, html[data-theme="light"] .monitor-filter-btn {
   background: #FFFFFF !important; color: #080F1E !important; border-color: #CBD5E1 !important;

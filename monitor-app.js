@@ -99,7 +99,8 @@
   }
 
   const hasLegacyNodeBackend = ['4173', '4174'].includes(window.location.port) && ['127.0.0.1', 'localhost'].includes(window.location.hostname);
-  const dashReturnUrl = new URL('website-monitoring/index.html#/dashboard', window.location.href).href;
+  const wmRouteHref = (sub) => (isStaticPagesHost ? `website-monitoring/?route=${encodeURIComponent(sub)}` : `website-monitoring${sub}`);
+  const dashReturnUrl = new URL(wmRouteHref('/dashboard'), window.location.href).href;
 
   function renderAuthScreen() {
     const isSignup = state.authTab === 'signup';
@@ -119,17 +120,17 @@
             <li><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg><span>Connect Slack, Discord, GitHub, Jira, Linear, ClickUp &amp; Webhooks</span></li>
           </ul>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <a class="btn btn-yellow" href="website-monitoring/signup">Start Free Account &rarr;</a>
-            <a class="btn btn-outline-dark" href="website-monitoring/login">Open Monitoring Login</a>
+            <a class="btn btn-yellow" href="${wmRouteHref('/signup')}">Start Free Account &rarr;</a>
+            <a class="btn btn-outline-dark" href="${wmRouteHref('/login')}">Open Monitoring Login</a>
           </div>
         </div>
         <div class="mon-auth-box">
           <div class="mon-oauth-row">
-            <a class="mon-oauth-btn" href="${hasLegacyNodeBackend ? `/api/auth/oauth/google?returnTo=${encodeURIComponent(dashReturnUrl)}` : 'website-monitoring/login'}" id="btn-oauth-google">
+            <a class="mon-oauth-btn" href="${hasLegacyNodeBackend ? `/api/auth/oauth/google?returnTo=${encodeURIComponent(dashReturnUrl)}` : wmRouteHref('/login')}" id="btn-oauth-google">
               <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.9c-.3 1.4-1 2.5-2.1 3.3v2.7h3.4c2-1.8 3.3-4.6 3.3-7.8Z"/><path fill="#34A853" d="M12 23c2.9 0 5.4-1 7.2-2.6l-3.4-2.7c-1 .7-2.2 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2.2v2.9C4 20.6 7.7 23 12 23Z"/><path fill="#FBBC05" d="M5.7 14.2c-.2-.7-.4-1.4-.4-2.2s.1-1.5.4-2.2V6.9H2.2C1.4 8.4 1 10.1 1 12s.4 3.6 1.2 5.1l3.5-2.9Z"/><path fill="#EA4335" d="M12 5.2c1.6 0 3 .5 4.1 1.6l3.1-3.1C17.4 1.9 14.9 1 12 1 7.7 1 4 3.4 2.2 6.9l3.5 2.9C6.6 7.2 9.1 5.2 12 5.2Z"/></svg>
               <span>Continue with Google</span>
             </a>
-            <a class="mon-oauth-btn github" href="${hasLegacyNodeBackend ? `/api/auth/oauth/github?returnTo=${encodeURIComponent(dashReturnUrl)}` : 'website-monitoring/login'}" id="btn-oauth-github">
+            <a class="mon-oauth-btn github" href="${hasLegacyNodeBackend ? `/api/auth/oauth/github?returnTo=${encodeURIComponent(dashReturnUrl)}` : wmRouteHref('/login')}" id="btn-oauth-github">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.6.5.5 5.6.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2.1c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.7 2.6 1.2 3.3.9.1-.7.4-1.2.7-1.5-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 23.5 12C23.5 5.6 18.4.5 12 .5Z"/></svg>
               <span>Continue with GitHub</span>
             </a>
@@ -139,7 +140,7 @@
             <button type="button" class="monitor-filter-btn ${!isSignup ? 'is-active' : ''}" id="auth-tab-login">Log In</button>
             <button type="button" class="monitor-filter-btn ${isSignup ? 'is-active' : ''}" id="auth-tab-signup">Sign Up (New Account)</button>
           </div>
-          ${state.authError ? `<div class="mon-error" id="auth-error-box">${escapeHtml(state.authError)}</div>` : (!hasLegacyNodeBackend ? `<div class="mon-error" id="auth-error-box">This portal has moved to the unified Website Monitoring workspace. <a href="website-monitoring/index.html#/${isSignup ? 'signup' : 'login'}" style="color:inherit;font-weight:700;text-decoration:underline;">Continue to ${isSignup ? 'Start Free Account' : 'Log In'} &rarr;</a></div>` : '')}
+          ${state.authError ? `<div class="mon-error" id="auth-error-box">${escapeHtml(state.authError)}</div>` : (!hasLegacyNodeBackend ? `<div class="mon-error" id="auth-error-box">This portal has moved to the unified DetectBug Website Monitoring workspace. <a href="${wmRouteHref(isSignup ? '/signup' : '/login')}" style="color:inherit;font-weight:700;text-decoration:underline;">Continue to ${isSignup ? 'Start Free Account' : 'Log In'} &rarr;</a></div>` : '')}
           <form class="mon-form-grid" id="mon-auth-form">
             ${
               isSignup
@@ -191,7 +192,7 @@
     document.getElementById('mon-auth-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!hasLegacyNodeBackend) {
-        window.location.href = `website-monitoring/${state.authTab === 'signup' ? 'signup' : 'login'}`;
+        window.location.href = wmRouteHref(state.authTab === 'signup' ? '/signup' : '/login');
         return;
       }
       const email = document.getElementById('auth-email')?.value.trim();
@@ -1019,7 +1020,7 @@
     }
 
     if (!state.user) {
-      window.location.href = hasLegacyNodeBackend ? 'monitoring-login.html' : 'website-monitoring/login';
+      window.location.href = hasLegacyNodeBackend ? 'monitoring-login.html' : wmRouteHref('/login');
       return;
     }
     renderDashboard();

@@ -335,18 +335,32 @@
     });
   }
 
-  // GitHub Pages static fallback: route website-monitoring subpaths cleanly without 404
+  // GitHub Pages static fallback: upgrade website-monitoring subpaths cleanly to query routes without 404
   if (window.location.hostname.endsWith('.github.io')) {
+    const rewriteStaticWmUrl = (rawHref) => {
+      if (!rawHref) return null;
+      if (/^(?:\.\/|\/)?website-monitoring\/?$/.test(rawHref)) {
+        return new URL('website-monitoring/', window.location.href).href;
+      }
+      const m = rawHref.match(/^(?:\.\/|\/)?website-monitoring\/(login|signup|dashboard|sites|issues|autofix|scans|integrations|settings|verify-email|forgot-password|reset-password|pricing)(?:\?(.*))?$/);
+      if (!m) return null;
+      const dirUrl = new URL('website-monitoring/', window.location.href).href;
+      const extra = m[2] ? `&${m[2]}` : '';
+      return `${dirUrl}?route=${encodeURIComponent('/' + m[1])}${extra}`;
+    };
+
+    document.querySelectorAll('a[href]').forEach((a) => {
+      const nextUrl = rewriteStaticWmUrl(a.getAttribute('href') || '');
+      if (nextUrl) a.setAttribute('href', nextUrl);
+    });
+
     document.addEventListener('click', (ev) => {
       const a = ev.target.closest('a[href]');
       if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
-      const raw = a.getAttribute('href') || '';
-      const m = raw.match(/^(?:\.\/|\/)?website-monitoring\/(login|signup|dashboard|sites|issues|autofix|scans|integrations|settings|verify-email|forgot-password|reset-password|pricing)(?:\?(.*))?$/);
-      if (m) {
+      const nextUrl = rewriteStaticWmUrl(a.getAttribute('href') || '');
+      if (nextUrl) {
         ev.preventDefault();
-        const dirUrl = new URL('website-monitoring/', window.location.href).href;
-        const extra = m[2] ? `&${m[2]}` : '';
-        window.location.href = `${dirUrl}?route=${encodeURIComponent('/' + m[1])}${extra}`;
+        window.location.href = nextUrl;
       }
     });
   }

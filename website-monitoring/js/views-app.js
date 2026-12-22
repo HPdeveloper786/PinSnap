@@ -69,6 +69,7 @@ export function renderIssuesTable(issues, options = {}) {
                   <td data-label="Issue">
                     <div style="font-weight:700;">${esc(i.title)}</div>
                     <div class="mono-text muted-text" style="font-size:11.5px;">${esc(i.pageUrl || i.selector)}</div>
+                    ${Array.isArray(i.syncedLinks) && i.syncedLinks.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${i.syncedLinks.map((lk) => `<span class="tag-badge tag-success" style="font-size:10.5px;">${esc(lk.provider)}: ${esc(lk.externalId || 'synced')}</span>`).join('')}</div>` : ''}
                   </td>
                   <td data-label="Website">${esc(i.siteName)}</td>
                   <td data-label="Severity">${renderSeverityBadge(i.severity)}</td>
@@ -681,7 +682,7 @@ export function renderIntegrationsView(state) {
                     <span class="integ-brand" aria-hidden="true">${providerIcon(p.id)}</span>
                     <div>
                       <div style="font-weight:700;font-size:15px;">${esc(p.name)}</div>
-                      <div class="muted-text" style="font-size:11.5px;">Last sync: ${conn?.lastTestedAt ? esc(formatTime(conn.lastTestedAt)) : 'Never'}</div>
+                      <div class="muted-text" style="font-size:11.5px;">Last sync: ${(conn?.lastSyncedAt || conn?.lastTestedAt) ? esc(formatTime(conn.lastSyncedAt || conn.lastTestedAt)) : 'Never'}</div>
                     </div>
                   </div>
                   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">

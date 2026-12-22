@@ -1380,6 +1380,17 @@ html[data-theme="light"] .vs-table th {
   border-color: #D5E0EE !important;
   color: #080F1E !important;
 }
+html[data-theme="light"] .tour-chrome-url {
+  background: #FFFFFF !important;
+  border-color: #CBD5E1 !important;
+  color: #1E293B !important;
+  font-weight: 600;
+}
+html[data-theme="light"] .tour-chrome-badge {
+  background: #ECFDF5 !important;
+  border-color: #6EE7B7 !important;
+  color: #047857 !important;
+}
 html[data-theme="light"] .card,
 html[data-theme="light"] .suite-card,
 html[data-theme="light"] .suite-card.pinsnap,

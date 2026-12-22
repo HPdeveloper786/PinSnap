@@ -141,15 +141,15 @@ export function validatePaymentDetails({ holderName, cardNumber, expiry, cvc } =
 }
 
 export const INTEGRATION_PROVIDERS = [
-  { id: 'slack', name: 'Slack', category: 'alerts', tier: 'free', tierLabel: 'Starter (Free)', short: 'S', desc: 'Instant alert notifications when scheduled scans detect or verify resolved issues.', fields: [{ key: 'channel', label: 'Slack Channel', placeholder: '#site-monitoring' }, { key: 'webhookUrl', label: 'Incoming Webhook URL', placeholder: 'https://hooks.slack.com/services/...' }] },
-  { id: 'webhook', name: 'Custom Webhook', category: 'alerts', tier: 'free', tierLabel: 'Starter (Free)', short: 'WH', desc: 'Signed JSON webhook events to any HTTP endpoint, SIEM, or internal listener.', fields: [{ key: 'webhookUrl', label: 'Endpoint URL', placeholder: 'https://api.yourdomain.com/webhooks/sitepulse' }] },
-  { id: 'github', name: 'GitHub Issues', category: 'dev', tier: 'pro', tierLabel: 'Pro', short: 'GH', desc: 'Create developer issues and authorized fix PRs with selector traces & unified diffs.', fields: [{ key: 'repo', label: 'Repository (owner/repo)', placeholder: 'acme/website' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/github' }] },
-  { id: 'linear', name: 'Linear', category: 'dev', tier: 'pro', tierLabel: 'Pro', short: 'L', desc: 'Route diagnosed accessibility and broken-link bugs straight to Linear engineering teams.', fields: [{ key: 'teamId', label: 'Team Key / ID', placeholder: 'ENG' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/linear' }] },
-  { id: 'notion', name: 'Notion', category: 'alerts', tier: 'pro', tierLabel: 'Pro', short: 'N', desc: 'Sync daily monitoring audits and remediation status logs into a Notion QA database.', fields: [{ key: 'databaseId', label: 'Database ID', placeholder: 'a1b2c3d4e5f6...' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/notion' }] },
-  { id: 'trello', name: 'Trello', category: 'pm', tier: 'pro', tierLabel: 'Pro', short: 'T', desc: 'Push visual bug and missing alt-text cards straight to Trello launch lists.', fields: [{ key: 'listId', label: 'Board List ID', placeholder: '65a1f2b3c4d5...' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/trello' }] },
-  { id: 'jira', name: 'Jira', category: 'dev', tier: 'agency', tierLabel: 'Agency', short: 'J', desc: 'Bi-directional enterprise ticket sync with CSS selectors, severity & verification status.', fields: [{ key: 'domain', label: 'Jira Domain', placeholder: 'yourteam.atlassian.net' }, { key: 'projectKey', label: 'Project Key', placeholder: 'WEB' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/jira' }] },
-  { id: 'clickup', name: 'ClickUp', category: 'pm', tier: 'agency', tierLabel: 'Agency', short: 'C', desc: 'Assign client monitoring tasks automatically into Design, Dev & Content ClickUp lists.', fields: [{ key: 'listId', label: 'List ID', placeholder: '901204451' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/clickup' }] },
-  { id: 'asana', name: 'Asana', category: 'pm', tier: 'agency', tierLabel: 'Agency', short: 'A', desc: 'Coordinate recurring client website maintenance and regression remediation in Asana.', fields: [{ key: 'projectId', label: 'Project GID', placeholder: '1204882910' }, { key: 'webhookUrl', label: 'Webhook / Relay URL', placeholder: 'https://api.yourdomain.com/hooks/asana' }] }
+  { id: 'slack', name: 'Slack', category: 'alerts', tier: 'free', tierLabel: 'Starter (Free)', short: 'S', desc: 'Instant Block Kit alerts when scheduled scans detect or verify resolved issues.', fields: [{ key: 'channel', label: 'Slack Channel (Label)', placeholder: '#site-monitoring', sensitive: false, required: false, type: 'text' }, { key: 'webhookUrl', label: 'Incoming Webhook URL', placeholder: 'https://hooks.slack.com/services/...', sensitive: true, required: true, type: 'url' }] },
+  { id: 'webhook', name: 'Custom Webhook', category: 'alerts', tier: 'free', tierLabel: 'Starter (Free)', short: 'WH', desc: 'HMAC-SHA256 signed JSON webhook events to any public HTTPS endpoint, SIEM, or listener.', fields: [{ key: 'webhookUrl', label: 'Endpoint URL (HTTPS)', placeholder: 'https://your-server.com/webhooks/detectbug', sensitive: true, required: true, type: 'url' }, { key: 'signingSecret', label: 'Webhook Signing Secret (HMAC-SHA256)', placeholder: 'whsec_... (optional)', sensitive: true, required: false, type: 'password' }] },
+  { id: 'github', name: 'GitHub Issues', category: 'dev', tier: 'pro', tierLabel: 'Pro', short: 'GH', desc: 'Create GitHub Issues via REST API with selector traces, severity labels & diagnostics.', fields: [{ key: 'repo', label: 'Repository (owner/repo)', placeholder: 'acme/website', sensitive: false, required: true, type: 'text' }, { key: 'apiToken', label: 'GitHub Personal Access Token (Issues R/W)', placeholder: 'github_pat_... or ghp_...', sensitive: true, required: true, type: 'password' }] },
+  { id: 'linear', name: 'Linear', category: 'dev', tier: 'pro', tierLabel: 'Pro', short: 'L', desc: 'Route diagnosed accessibility and broken-link bugs straight to Linear via GraphQL API.', fields: [{ key: 'teamId', label: 'Team Key or ID', placeholder: 'ENG', sensitive: false, required: true, type: 'text' }, { key: 'apiKey', label: 'Linear Personal API Key', placeholder: 'lin_api_...', sensitive: true, required: true, type: 'password' }] },
+  { id: 'notion', name: 'Notion', category: 'alerts', tier: 'pro', tierLabel: 'Pro', short: 'N', desc: 'Sync diagnosed monitoring issues into a Notion database via the Notion REST API.', fields: [{ key: 'databaseId', label: 'Notion Database ID', placeholder: 'a1b2c3d4e5f6...', sensitive: false, required: true, type: 'text' }, { key: 'apiToken', label: 'Notion Internal Integration Secret', placeholder: 'ntn_... or secret_...', sensitive: true, required: true, type: 'password' }] },
+  { id: 'trello', name: 'Trello', category: 'pm', tier: 'pro', tierLabel: 'Pro', short: 'T', desc: 'Push visual bug and accessibility cards straight to a Trello Board List via REST API.', fields: [{ key: 'listId', label: 'Trello Board List ID', placeholder: '65a1f2b3c4d5...', sensitive: false, required: true, type: 'text' }, { key: 'apiKey', label: 'Trello API Key', placeholder: '32-char Trello Key', sensitive: true, required: true, type: 'password' }, { key: 'apiToken', label: 'Trello API Token', placeholder: 'Trello OAuth / User Token', sensitive: true, required: true, type: 'password' }] },
+  { id: 'jira', name: 'Jira', category: 'dev', tier: 'agency', tierLabel: 'Agency', short: 'J', desc: 'Create Jira Cloud bug tickets directly via Atlassian REST API v3 with ADF diagnostics.', fields: [{ key: 'domain', label: 'Jira Cloud Domain', placeholder: 'yourteam.atlassian.net', sensitive: false, required: true, type: 'text' }, { key: 'projectKey', label: 'Project Key', placeholder: 'WEB', sensitive: false, required: true, type: 'text' }, { key: 'email', label: 'Atlassian Account Email', placeholder: 'dev@agency.com', sensitive: false, required: true, type: 'email' }, { key: 'apiToken', label: 'Atlassian API Token', placeholder: 'ATATT3xFfGF0...', sensitive: true, required: true, type: 'password' }] },
+  { id: 'clickup', name: 'ClickUp', category: 'pm', tier: 'agency', tierLabel: 'Agency', short: 'C', desc: 'Create client website tasks directly inside your ClickUp List via ClickUp API v2.', fields: [{ key: 'listId', label: 'ClickUp List ID', placeholder: '901204451', sensitive: false, required: true, type: 'text' }, { key: 'apiToken', label: 'ClickUp Personal API Token', placeholder: 'pk_...', sensitive: true, required: true, type: 'password' }] },
+  { id: 'asana', name: 'Asana', category: 'pm', tier: 'agency', tierLabel: 'Agency', short: 'A', desc: 'Create website maintenance and bug remediation tasks directly in an Asana Project.', fields: [{ key: 'projectId', label: 'Asana Project GID', placeholder: '1204882910', sensitive: false, required: true, type: 'text' }, { key: 'apiToken', label: 'Asana Personal Access Token', placeholder: '1/120... or 2/...', sensitive: true, required: true, type: 'password' }] }
 ];
 
 function readJson(key, fallback) {
@@ -216,6 +216,19 @@ export function saveBackendConfig(cfg) {
   return next;
 }
 
+async function probeJsonWithTimeout(url, ms = 1500) {
+  try {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+    const res = await fetch(url, { signal: ctrl?.signal });
+    if (timer) clearTimeout(timer);
+    if (!res.ok) return null;
+    return await res.json().catch(() => null);
+  } catch {
+    return null;
+  }
+}
+
 export async function autoDetectRemoteBackend() {
   const manual = readJson(KEYS.BACKEND_CFG, null);
   if (manual && manual.override) return getBackendConfig();
@@ -229,25 +242,51 @@ export async function autoDetectRemoteBackend() {
     return saveBackendConfig({ mode: 'local', baseUrl: rt.apiBaseUrl });
   }
 
-  try {
-    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), 1800) : null;
-    const res = await fetch(`${rt.apiBaseUrl}/health`, { signal: ctrl?.signal });
-    if (timer) clearTimeout(timer);
-    if (res.ok) {
-      const data = await res.json().catch(() => null);
-      if (data && data.ok) {
-        return saveBackendConfig({
-          mode: 'remote',
-          baseUrl: rt.apiBaseUrl,
-          engine: data.engine || 'remote-api',
-          browserChecksAvailable: Boolean(data.browserChecksAvailable)
-        });
+  const isLoopback = host === '127.0.0.1' || host === 'localhost';
+  const health = await probeJsonWithTimeout(`${rt.apiBaseUrl}/health`, 1800);
+  if (health && health.ok) {
+    let selectedBase = rt.apiBaseUrl;
+    let selectedEngine = health.engine || 'remote-api';
+    let selectedBrowserChecks = Boolean(health.browserChecksAvailable);
+
+    // Local dev convenience: if Node preview /api lacks OAuth credentials and PHP backend on :8080 has OAuth configured, route to PHP backend automatically.
+    if (isLoopback && window.location.port !== '8080' && rt.apiBaseUrl === '/api') {
+      const localProvs = await probeJsonWithTimeout(`${rt.apiBaseUrl}/auth/oauth/providers`, 1200);
+      if (!localProvs?.google?.configured && !localProvs?.github?.configured) {
+        const phpBase = 'http://127.0.0.1:8080/api';
+        const [phpHealth, phpProvs] = await Promise.all([
+          probeJsonWithTimeout(`${phpBase}/health`, 1200),
+          probeJsonWithTimeout(`${phpBase}/auth/oauth/providers`, 1200)
+        ]);
+        if (phpHealth?.ok && (phpProvs?.google?.configured || phpProvs?.github?.configured)) {
+          selectedBase = phpBase;
+          selectedEngine = phpHealth.engine || 'php-sqlite';
+          selectedBrowserChecks = Boolean(phpHealth.browserChecksAvailable);
+        }
       }
     }
-  } catch {
-    // Stay in standalone Local Preview mode if backend API is not mounted on this host
+
+    return saveBackendConfig({
+      mode: 'remote',
+      baseUrl: selectedBase,
+      engine: selectedEngine,
+      browserChecksAvailable: selectedBrowserChecks
+    });
   }
+
+  if (isLoopback && window.location.port !== '8080') {
+    const phpBase = 'http://127.0.0.1:8080/api';
+    const phpHealth = await probeJsonWithTimeout(`${phpBase}/health`, 1200);
+    if (phpHealth && phpHealth.ok) {
+      return saveBackendConfig({
+        mode: 'remote',
+        baseUrl: phpBase,
+        engine: phpHealth.engine || 'php-sqlite',
+        browserChecksAvailable: Boolean(phpHealth.browserChecksAvailable)
+      });
+    }
+  }
+
   return saveBackendConfig({ mode: 'local', baseUrl: rt.apiBaseUrl });
 }
 
@@ -1388,7 +1427,7 @@ export const api = {
       };
     },
 
-    async save(providerId, { config, autoSync = true }) {
+    async save(providerId, { config, clearFields = [], autoSync = true }) {
       const s = assertWritableSession();
       const prov = INTEGRATION_PROVIDERS.find((p) => p.id === providerId);
       if (!prov) throw new Error('Unknown integration provider.');
@@ -1399,21 +1438,31 @@ export const api = {
       if (getBackendConfig().mode === 'remote') {
         return remoteRequest(`/integrations/${providerId}`, {
           method: 'PUT',
-          body: JSON.stringify({ config, autoSync })
+          body: JSON.stringify({ config, clearFields, autoSync })
         });
       }
 
       const { db, bucket } = getUserBucket(s.user.id);
+      const existingIdx = bucket.integrations.findIndex((i) => i.provider === providerId);
+      const prevCfg = existingIdx !== -1 ? (bucket.integrations[existingIdx].config || {}) : {};
+      const clearSet = new Set(Array.isArray(clearFields) ? clearFields : []);
       const cleanCfg = {};
+      const configuredFields = {};
       for (const f of prov.fields) {
-        cleanCfg[f.key] = String((config && config[f.key]) || '').trim();
-      }
-      const hasAnyValue = Object.values(cleanCfg).some(Boolean);
-      if (!hasAnyValue) {
-        throw new Error(`Enter at least one configuration value for ${prov.name}.`);
+        const incoming = String((config && config[f.key]) || '').trim();
+        let val = incoming;
+        if (clearSet.has(f.key)) {
+          val = '';
+        } else if (f.sensitive && (!incoming || incoming.includes('••••'))) {
+          val = String(prevCfg[f.key] || '');
+        }
+        if (f.required && !val) {
+          throw new Error(`${f.label} is required for ${prov.name}.`);
+        }
+        cleanCfg[f.key] = val;
+        if (val) configuredFields[f.key] = true;
       }
 
-      const existingIdx = bucket.integrations.findIndex((i) => i.provider === providerId);
       const record = {
         provider: providerId,
         enabled: true,
@@ -1422,8 +1471,10 @@ export const api = {
         lastError: '',
         autoSync: Boolean(autoSync),
         config: cleanCfg,
+        configuredFields,
         connectedAt: existingIdx !== -1 ? bucket.integrations[existingIdx].connectedAt : new Date().toISOString(),
-        lastTestedAt: null
+        lastTestedAt: null,
+        lastSyncedAt: existingIdx !== -1 ? bucket.integrations[existingIdx].lastSyncedAt || null : null
       };
       if (existingIdx !== -1) bucket.integrations[existingIdx] = record;
       else bucket.integrations.unshift(record);
@@ -1534,6 +1585,17 @@ export const api = {
         writeJson(KEYS.DATA, db);
         throw new Error(errMsg);
       }
+    },
+
+    async syncIssue(issueId, providerId) {
+      assertWritableSession();
+      const cfg = getBackendConfig();
+      if (cfg.mode !== 'remote') {
+        throw new Error(`BACKEND_REQUIRED: Live issue synchronization to ${providerId} requires the DetectBug PHP backend API (${cfg.baseUrl}).`);
+      }
+      return remoteRequest(`/issues/${encodeURIComponent(issueId)}/sync/${encodeURIComponent(providerId)}`, {
+        method: 'POST'
+      });
     },
 
     async dispatchIssue(providerId, issue) {
