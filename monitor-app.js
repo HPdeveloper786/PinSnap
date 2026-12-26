@@ -98,6 +98,7 @@
     state.sinkEvents = sinkRes.events || [];
   }
 
+  const isStaticPagesHost = window.location.hostname.endsWith('.github.io') || window.location.protocol === 'file:';
   const hasLegacyNodeBackend = ['4173', '4174'].includes(window.location.port) && ['127.0.0.1', 'localhost'].includes(window.location.hostname);
   const wmRouteHref = (sub) => (isStaticPagesHost ? `website-monitoring/?route=${encodeURIComponent(sub)}` : `website-monitoring${sub}`);
   const dashReturnUrl = new URL(wmRouteHref('/dashboard'), window.location.href).href;

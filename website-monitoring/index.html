@@ -29,7 +29,7 @@
 
       var css = document.createElement('link');
       css.rel = 'stylesheet';
-      css.href = base + 'css/styles.css?v=20261219d';
+      css.href = base + 'css/styles.css?v=20261226b';
       head.appendChild(css);
 
       window.__wmAssetBase = base;
@@ -68,9 +68,9 @@
         if (next) s.onload = next;
         document.body.appendChild(s);
       }
-      loadScript('pricing-config.js?v=20261219d', false, function () {
-        loadScript('site-config.js?v=20261219d', false, function () {
-          loadScript('js/app.js?v=20261219d', true);
+      loadScript('pricing-config.js?v=20261226a', false, function () {
+        loadScript('site-config.js?v=20261226a', false, function () {
+          loadScript('js/app.js?v=20261226a', true);
         });
       });
     })();

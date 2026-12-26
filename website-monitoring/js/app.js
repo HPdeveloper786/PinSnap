@@ -208,6 +208,7 @@ function normalizeRouteTarget(target) {
   if (APP_BASE && rel.startsWith(APP_BASE)) rel = rel.slice(APP_BASE.length) || '/';
   if (rel === '/index.html' || rel === '') rel = '/';
   if (rel.length > 1 && rel.endsWith('/')) rel = rel.slice(0, -1);
+  if (rel === '/auto-fix') rel = '/autofix';
   const route = ALL_ROUTES.includes(rel) ? rel : '/';
   return { route, query };
 }
@@ -237,6 +238,7 @@ function parseRoute() {
   }
   if (relPath === '/index.html' || relPath === '') relPath = '/';
   if (relPath.length > 1 && relPath.endsWith('/')) relPath = relPath.slice(0, -1);
+  if (relPath === '/auto-fix') relPath = '/autofix';
 
   const normalized = ALL_ROUTES.includes(relPath) ? relPath : '/';
   const expectedPath = wmUrl(normalized);
